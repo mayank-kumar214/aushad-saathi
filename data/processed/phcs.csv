@@ -1,0 +1,259 @@
+facility_code,name,facility_type,state,state_code,district,block,latitude,longitude,population_served,beds_total,operational_status,source,source_record_id,provenance
+GJ-05-PHC-001,PHC Daskroi,PHC,Gujarat,GJ,Ahmedabad,Daskroi,23.15509,72.46312,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-001,reference_seed_generated
+GJ-05-PHC-002,PHC Daskroi 2,PHC,Gujarat,GJ,Ahmedabad,Daskroi,23.11999,72.37247,50000,6,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-002,reference_seed_generated
+GJ-05-PHC-003,PHC Daskroi 3,PHC,Gujarat,GJ,Ahmedabad,Daskroi,23.1753,72.63511,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-003,reference_seed_generated
+GJ-05-PHC-004,PHC Daskroi 4,PHC,Gujarat,GJ,Ahmedabad,Daskroi,23.16829,72.40204,50000,12,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-004,reference_seed_generated
+GJ-05-PHC-005,PHC Detroj-Rampura,PHC,Gujarat,GJ,Ahmedabad,Detroj-Rampura,23.1043,72.53388,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-005,reference_seed_generated
+GJ-05-PHC-006,PHC Detroj-Rampura 2,PHC,Gujarat,GJ,Ahmedabad,Detroj-Rampura,23.09955,72.53798,50000,6,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-006,reference_seed_generated
+GJ-05-PHC-007,PHC Dhandhuka,PHC,Gujarat,GJ,Ahmedabad,Dhandhuka,23.13138,72.49438,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-007,reference_seed_generated
+GJ-05-PHC-008,PHC Dhandhuka 2,PHC,Gujarat,GJ,Ahmedabad,Dhandhuka,23.15605,72.68909,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-008,reference_seed_generated
+GJ-05-PHC-009,PHC Dhandhuka 3,PHC,Gujarat,GJ,Ahmedabad,Dhandhuka,22.91996,72.4408,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-009,reference_seed_generated
+GJ-05-PHC-010,PHC Dhandhuka 4,PHC,Gujarat,GJ,Ahmedabad,Dhandhuka,23.07901,72.37887,50000,6,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-010,reference_seed_generated
+GJ-05-PHC-011,PHC Dholka,PHC,Gujarat,GJ,Ahmedabad,Dholka,23.19949,72.76965,50000,6,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-011,reference_seed_generated
+GJ-05-PHC-012,PHC Dholka 2,PHC,Gujarat,GJ,Ahmedabad,Dholka,22.91883,72.71952,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-012,reference_seed_generated
+GJ-05-PHC-013,PHC Dholka 3,PHC,Gujarat,GJ,Ahmedabad,Dholka,23.11029,72.71976,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-013,reference_seed_generated
+GJ-05-PHC-014,PHC Dholka 4,PHC,Gujarat,GJ,Ahmedabad,Dholka,22.86489,72.37756,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-014,reference_seed_generated
+GJ-05-PHC-015,PHC Sanand,PHC,Gujarat,GJ,Ahmedabad,Sanand,22.87071,72.64156,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-015,reference_seed_generated
+GJ-05-PHC-016,PHC Sanand 2,PHC,Gujarat,GJ,Ahmedabad,Sanand,22.92906,72.49136,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-016,reference_seed_generated
+GJ-05-PHC-017,PHC Viramgam,PHC,Gujarat,GJ,Ahmedabad,Viramgam,23.19455,72.63135,50000,10,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-017,reference_seed_generated
+GJ-05-PHC-018,PHC Viramgam 2,PHC,Gujarat,GJ,Ahmedabad,Viramgam,22.82463,72.43668,50000,12,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-018,reference_seed_generated
+GJ-05-PHC-019,PHC Viramgam 3,PHC,Gujarat,GJ,Ahmedabad,Viramgam,23.12627,72.45567,50000,12,OPERATIONAL,Reference seed (prototype),GJ-05-PHC-019,reference_seed_generated
+GJ-26-PHC-007,PHC Kadi,PHC,Gujarat,GJ,Mehsana,Kadi,23.39364,72.51338,45489,10,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-007,reference_seed_generated
+GJ-26-PHC-008,PHC Kadi 2,PHC,Gujarat,GJ,Mehsana,Kadi,23.38989,72.42451,44434,12,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-008,reference_seed_generated
+GJ-26-PHC-009,PHC Kadi 3,PHC,Gujarat,GJ,Mehsana,Kadi,23.69714,72.43837,32117,10,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-009,reference_seed_generated
+GJ-26-PHC-010,PHC Kadi 4,PHC,Gujarat,GJ,Mehsana,Kadi,23.53602,72.55444,32295,10,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-010,reference_seed_generated
+GJ-26-PHC-001,PHC Mehsana,PHC,Gujarat,GJ,Mehsana,Mehsana,23.38932,72.24456,26728,6,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-001,reference_seed_generated
+GJ-26-PHC-002,PHC Mehsana 2,PHC,Gujarat,GJ,Mehsana,Mehsana,23.44744,72.26899,39158,12,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-002,reference_seed_generated
+GJ-26-PHC-011,PHC Unjha,PHC,Gujarat,GJ,Mehsana,Unjha,23.63946,72.52419,42694,6,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-011,reference_seed_generated
+GJ-26-PHC-012,PHC Unjha 2,PHC,Gujarat,GJ,Mehsana,Unjha,23.49235,72.31967,44753,12,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-012,reference_seed_generated
+GJ-26-PHC-013,PHC Unjha 3,PHC,Gujarat,GJ,Mehsana,Unjha,23.72891,72.45766,41161,6,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-013,reference_seed_generated
+GJ-26-PHC-014,PHC Unjha 4,PHC,Gujarat,GJ,Mehsana,Unjha,23.44094,72.23284,43342,12,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-014,reference_seed_generated
+GJ-26-PHC-003,PHC Vijapur,PHC,Gujarat,GJ,Mehsana,Vijapur,23.5174,72.27907,40569,12,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-003,reference_seed_generated
+GJ-26-PHC-004,PHC Vijapur 2,PHC,Gujarat,GJ,Mehsana,Vijapur,23.48535,72.33111,39743,10,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-004,reference_seed_generated
+GJ-26-PHC-005,PHC Vijapur 3,PHC,Gujarat,GJ,Mehsana,Vijapur,23.75196,72.27902,29854,6,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-005,reference_seed_generated
+GJ-26-PHC-006,PHC Vijapur 4,PHC,Gujarat,GJ,Mehsana,Vijapur,23.54111,72.22012,30115,6,OPERATIONAL,Reference seed (prototype),GJ-26-PHC-006,reference_seed_generated
+KA-01-PHC-001,PHC Anekal,PHC,Karnataka,KA,Bengaluru Urban,Anekal,12.92081,77.76125,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-001,reference_seed_generated
+KA-01-PHC-002,PHC Anekal 2,PHC,Karnataka,KA,Bengaluru Urban,Anekal,12.88517,77.70403,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-002,reference_seed_generated
+KA-01-PHC-003,PHC Anekal 3,PHC,Karnataka,KA,Bengaluru Urban,Anekal,12.91587,77.76144,50000,6,OPERATIONAL,Reference seed (prototype),KA-01-PHC-003,reference_seed_generated
+KA-01-PHC-004,PHC Anekal 4,PHC,Karnataka,KA,Bengaluru Urban,Anekal,13.02748,77.462,50000,6,OPERATIONAL,Reference seed (prototype),KA-01-PHC-004,reference_seed_generated
+KA-01-PHC-005,PHC Bengaluru East,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru East,13.0434,77.7398,50000,6,OPERATIONAL,Reference seed (prototype),KA-01-PHC-005,reference_seed_generated
+KA-01-PHC-006,PHC Bengaluru East 2,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru East,13.08925,77.46128,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-006,reference_seed_generated
+KA-01-PHC-007,PHC Bengaluru East 3,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru East,12.89252,77.43988,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-007,reference_seed_generated
+KA-01-PHC-008,PHC Bengaluru East 4,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru East,12.89485,77.44396,50000,12,OPERATIONAL,Reference seed (prototype),KA-01-PHC-008,reference_seed_generated
+KA-01-PHC-009,PHC Bengaluru North,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru North,12.81716,77.68461,50000,6,OPERATIONAL,Reference seed (prototype),KA-01-PHC-009,reference_seed_generated
+KA-01-PHC-010,PHC Bengaluru North 2,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru North,12.91644,77.78416,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-010,reference_seed_generated
+KA-01-PHC-011,PHC Bengaluru South,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru South,13.10092,77.63936,50000,12,OPERATIONAL,Reference seed (prototype),KA-01-PHC-011,reference_seed_generated
+KA-01-PHC-012,PHC Bengaluru South 2,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru South,12.91664,77.73642,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-012,reference_seed_generated
+KA-01-PHC-013,PHC Bengaluru South 3,PHC,Karnataka,KA,Bengaluru Urban,Bengaluru South,12.83114,77.75664,50000,10,OPERATIONAL,Reference seed (prototype),KA-01-PHC-013,reference_seed_generated
+KA-16-PHC-001,PHC Heggadadevankote,PHC,Karnataka,KA,Mysuru,Heggadadevankote,12.38374,76.57964,38667,6,OPERATIONAL,Reference seed (prototype),KA-16-PHC-001,reference_seed_generated
+KA-16-PHC-002,PHC Heggadadevankote 2,PHC,Karnataka,KA,Mysuru,Heggadadevankote,12.24763,76.78451,50000,12,OPERATIONAL,Reference seed (prototype),KA-16-PHC-002,reference_seed_generated
+KA-16-PHC-003,PHC Heggadadevankote 3,PHC,Karnataka,KA,Mysuru,Heggadadevankote,12.4239,76.68767,48810,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-003,reference_seed_generated
+KA-16-PHC-004,PHC Heggadadevankote 4,PHC,Karnataka,KA,Mysuru,Heggadadevankote,12.15891,76.76106,50000,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-004,reference_seed_generated
+KA-16-PHC-005,PHC Hunsur,PHC,Karnataka,KA,Mysuru,Hunsur,12.44589,76.8045,50000,6,OPERATIONAL,Reference seed (prototype),KA-16-PHC-005,reference_seed_generated
+KA-16-PHC-006,PHC Hunsur 2,PHC,Karnataka,KA,Mysuru,Hunsur,12.25614,76.68529,50000,12,OPERATIONAL,Reference seed (prototype),KA-16-PHC-006,reference_seed_generated
+KA-16-PHC-007,PHC Krishnarajanagara,PHC,Karnataka,KA,Mysuru,Krishnarajanagara,12.32673,76.6785,45032,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-007,reference_seed_generated
+KA-16-PHC-008,PHC Krishnarajanagara 2,PHC,Karnataka,KA,Mysuru,Krishnarajanagara,12.44245,76.81674,40041,6,OPERATIONAL,Reference seed (prototype),KA-16-PHC-008,reference_seed_generated
+KA-16-PHC-009,PHC Mysuru,PHC,Karnataka,KA,Mysuru,Mysuru,12.46231,76.54378,40643,6,OPERATIONAL,Reference seed (prototype),KA-16-PHC-009,reference_seed_generated
+KA-16-PHC-010,PHC Mysuru 2,PHC,Karnataka,KA,Mysuru,Mysuru,12.44545,76.67971,48397,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-010,reference_seed_generated
+KA-16-PHC-011,PHC Mysuru 3,PHC,Karnataka,KA,Mysuru,Mysuru,12.39104,76.46268,50000,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-011,reference_seed_generated
+KA-16-PHC-012,PHC Mysuru 4,PHC,Karnataka,KA,Mysuru,Mysuru,12.42391,76.82993,50000,6,OPERATIONAL,Reference seed (prototype),KA-16-PHC-012,reference_seed_generated
+KA-16-PHC-013,PHC Piriyapatna,PHC,Karnataka,KA,Mysuru,Piriyapatna,12.44419,76.81045,48722,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-013,reference_seed_generated
+KA-16-PHC-014,PHC Piriyapatna 2,PHC,Karnataka,KA,Mysuru,Piriyapatna,12.42926,76.73341,47336,10,OPERATIONAL,Reference seed (prototype),KA-16-PHC-014,reference_seed_generated
+KA-16-PHC-015,PHC Piriyapatna 3,PHC,Karnataka,KA,Mysuru,Piriyapatna,12.1709,76.54439,50000,12,OPERATIONAL,Reference seed (prototype),KA-16-PHC-015,reference_seed_generated
+KL-08-PHC-001,PHC Aluva,PHC,Kerala,KL,Ernakulam,Aluva,10.04016,76.46394,29383,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-001,reference_seed_generated
+KL-08-PHC-002,PHC Aluva 2,PHC,Kerala,KL,Ernakulam,Aluva,10.02129,76.45303,49218,12,OPERATIONAL,Reference seed (prototype),KL-08-PHC-002,reference_seed_generated
+KL-08-PHC-003,PHC Aluva 3,PHC,Kerala,KL,Ernakulam,Aluva,10.06107,76.21682,31925,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-003,reference_seed_generated
+KL-08-PHC-004,PHC Aluva 4,PHC,Kerala,KL,Ernakulam,Aluva,10.05936,76.24774,32386,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-004,reference_seed_generated
+KL-08-PHC-005,PHC Kanayannur,PHC,Kerala,KL,Ernakulam,Kanayannur,9.83808,76.36109,44576,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-005,reference_seed_generated
+KL-08-PHC-006,PHC Kanayannur 2,PHC,Kerala,KL,Ernakulam,Kanayannur,9.80807,76.37617,27699,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-006,reference_seed_generated
+KL-08-PHC-007,PHC Kanayannur 3,PHC,Kerala,KL,Ernakulam,Kanayannur,9.94044,76.15726,50000,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-007,reference_seed_generated
+KL-08-PHC-008,PHC Kochi,PHC,Kerala,KL,Ernakulam,Kochi,10.034,76.18951,35536,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-008,reference_seed_generated
+KL-08-PHC-009,PHC Kochi 2,PHC,Kerala,KL,Ernakulam,Kochi,9.81242,76.38819,47248,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-009,reference_seed_generated
+KL-08-PHC-010,PHC Kothamangalam,PHC,Kerala,KL,Ernakulam,Kothamangalam,9.80827,76.35817,36783,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-010,reference_seed_generated
+KL-08-PHC-011,PHC Kothamangalam 2,PHC,Kerala,KL,Ernakulam,Kothamangalam,10.17967,76.47828,43236,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-011,reference_seed_generated
+KL-08-PHC-012,PHC Kothamangalam 3,PHC,Kerala,KL,Ernakulam,Kothamangalam,10.14116,76.26832,38838,12,OPERATIONAL,Reference seed (prototype),KL-08-PHC-012,reference_seed_generated
+KL-08-PHC-013,PHC Kothamangalam 4,PHC,Kerala,KL,Ernakulam,Kothamangalam,10.04109,76.41565,37755,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-013,reference_seed_generated
+KL-08-PHC-014,PHC Kunnathunad,PHC,Kerala,KL,Ernakulam,Kunnathunad,10.09593,76.17654,38463,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-014,reference_seed_generated
+KL-08-PHC-015,PHC Kunnathunad 2,PHC,Kerala,KL,Ernakulam,Kunnathunad,10.04783,76.17304,48808,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-015,reference_seed_generated
+KL-08-PHC-016,PHC Kunnathunad 3,PHC,Kerala,KL,Ernakulam,Kunnathunad,9.91363,76.36876,31112,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-016,reference_seed_generated
+KL-08-PHC-017,PHC Kunnathunad 4,PHC,Kerala,KL,Ernakulam,Kunnathunad,10.17537,76.20209,45432,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-017,reference_seed_generated
+KL-08-PHC-018,PHC Muvattupuzha,PHC,Kerala,KL,Ernakulam,Muvattupuzha,9.81529,76.20675,38828,12,OPERATIONAL,Reference seed (prototype),KL-08-PHC-018,reference_seed_generated
+KL-08-PHC-019,PHC Muvattupuzha 2,PHC,Kerala,KL,Ernakulam,Muvattupuzha,9.86104,76.25499,34231,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-019,reference_seed_generated
+KL-08-PHC-020,PHC Paravur,PHC,Kerala,KL,Ernakulam,Paravur,10.12629,76.2489,42457,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-020,reference_seed_generated
+KL-08-PHC-021,PHC Paravur 2,PHC,Kerala,KL,Ernakulam,Paravur,10.116,76.48086,31153,6,OPERATIONAL,Reference seed (prototype),KL-08-PHC-021,reference_seed_generated
+KL-08-PHC-022,PHC Paravur 3,PHC,Kerala,KL,Ernakulam,Paravur,9.94282,76.20538,43124,10,OPERATIONAL,Reference seed (prototype),KL-08-PHC-022,reference_seed_generated
+KL-14-PHC-001,PHC Chirayinkeezhu,PHC,Kerala,KL,Thiruvananthapuram,Chirayinkeezhu,8.71589,76.83719,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-001,reference_seed_generated
+KL-14-PHC-002,PHC Chirayinkeezhu 2,PHC,Kerala,KL,Thiruvananthapuram,Chirayinkeezhu,8.46018,76.89736,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-002,reference_seed_generated
+KL-14-PHC-003,PHC Chirayinkeezhu 3,PHC,Kerala,KL,Thiruvananthapuram,Chirayinkeezhu,8.64987,77.01625,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-003,reference_seed_generated
+KL-14-PHC-004,PHC Chirayinkeezhu 4,PHC,Kerala,KL,Thiruvananthapuram,Chirayinkeezhu,8.58167,76.81287,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-004,reference_seed_generated
+KL-14-PHC-005,PHC Nedumangad,PHC,Kerala,KL,Thiruvananthapuram,Nedumangad,8.39132,77.09186,50000,10,OPERATIONAL,Reference seed (prototype),KL-14-PHC-005,reference_seed_generated
+KL-14-PHC-006,PHC Nedumangad 2,PHC,Kerala,KL,Thiruvananthapuram,Nedumangad,8.64982,77.12671,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-006,reference_seed_generated
+KL-14-PHC-007,PHC Thiruvananthapuram,PHC,Kerala,KL,Thiruvananthapuram,Thiruvananthapuram,8.48732,77.08248,50000,10,OPERATIONAL,Reference seed (prototype),KL-14-PHC-007,reference_seed_generated
+KL-14-PHC-008,PHC Thiruvananthapuram 2,PHC,Kerala,KL,Thiruvananthapuram,Thiruvananthapuram,8.62685,76.83421,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-008,reference_seed_generated
+KL-14-PHC-009,PHC Thiruvananthapuram 3,PHC,Kerala,KL,Thiruvananthapuram,Thiruvananthapuram,8.67561,76.97911,50000,10,OPERATIONAL,Reference seed (prototype),KL-14-PHC-009,reference_seed_generated
+KL-14-PHC-010,PHC Varkala,PHC,Kerala,KL,Thiruvananthapuram,Varkala,8.56949,76.86151,50000,6,OPERATIONAL,Reference seed (prototype),KL-14-PHC-010,reference_seed_generated
+KL-14-PHC-011,PHC Varkala 2,PHC,Kerala,KL,Thiruvananthapuram,Varkala,8.37946,77.00832,50000,12,OPERATIONAL,Reference seed (prototype),KL-14-PHC-011,reference_seed_generated
+MP-21-PHC-001,PHC Berasia,PHC,Madhya Pradesh,MP,Bhopal,Berasia,23.06467,77.28875,50000,12,OPERATIONAL,Reference seed (prototype),MP-21-PHC-001,reference_seed_generated
+MP-21-PHC-002,PHC Berasia 2,PHC,Madhya Pradesh,MP,Bhopal,Berasia,23.40736,77.30622,50000,6,OPERATIONAL,Reference seed (prototype),MP-21-PHC-002,reference_seed_generated
+MP-21-PHC-003,PHC Berasia 3,PHC,Madhya Pradesh,MP,Bhopal,Berasia,23.42559,77.24722,50000,6,OPERATIONAL,Reference seed (prototype),MP-21-PHC-003,reference_seed_generated
+MP-21-PHC-004,PHC Berasia 4,PHC,Madhya Pradesh,MP,Bhopal,Berasia,23.41532,77.33259,50000,12,OPERATIONAL,Reference seed (prototype),MP-21-PHC-004,reference_seed_generated
+MP-21-PHC-005,PHC Bhopal,PHC,Madhya Pradesh,MP,Bhopal,Bhopal,23.09234,77.47562,50000,6,OPERATIONAL,Reference seed (prototype),MP-21-PHC-005,reference_seed_generated
+MP-21-PHC-006,PHC Bhopal 2,PHC,Madhya Pradesh,MP,Bhopal,Bhopal,23.29565,77.23832,50000,6,OPERATIONAL,Reference seed (prototype),MP-21-PHC-006,reference_seed_generated
+MP-21-PHC-007,PHC Huzur,PHC,Madhya Pradesh,MP,Bhopal,Huzur,23.13683,77.46271,50000,12,OPERATIONAL,Reference seed (prototype),MP-21-PHC-007,reference_seed_generated
+MP-21-PHC-008,PHC Huzur 2,PHC,Madhya Pradesh,MP,Bhopal,Huzur,23.38847,77.35689,50000,12,OPERATIONAL,Reference seed (prototype),MP-21-PHC-008,reference_seed_generated
+MP-13-PHC-001,PHC Depalpur,PHC,Madhya Pradesh,MP,Indore,Depalpur,22.57935,75.6938,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-001,reference_seed_generated
+MP-13-PHC-002,PHC Depalpur 2,PHC,Madhya Pradesh,MP,Indore,Depalpur,22.81122,75.95861,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-002,reference_seed_generated
+MP-13-PHC-003,PHC Depalpur 3,PHC,Madhya Pradesh,MP,Indore,Depalpur,22.57151,75.78047,50000,6,OPERATIONAL,Reference seed (prototype),MP-13-PHC-003,reference_seed_generated
+MP-13-PHC-004,PHC Indore,PHC,Madhya Pradesh,MP,Indore,Indore,22.86463,75.89718,50000,6,OPERATIONAL,Reference seed (prototype),MP-13-PHC-004,reference_seed_generated
+MP-13-PHC-005,PHC Indore 2,PHC,Madhya Pradesh,MP,Indore,Indore,22.90851,75.91813,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-005,reference_seed_generated
+MP-13-PHC-006,PHC Mhow,PHC,Madhya Pradesh,MP,Indore,Mhow,22.63627,75.76066,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-006,reference_seed_generated
+MP-13-PHC-007,PHC Mhow 2,PHC,Madhya Pradesh,MP,Indore,Mhow,22.81234,76.02702,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-007,reference_seed_generated
+MP-13-PHC-008,PHC Sanwer,PHC,Madhya Pradesh,MP,Indore,Sanwer,22.54029,75.88858,50000,6,OPERATIONAL,Reference seed (prototype),MP-13-PHC-008,reference_seed_generated
+MP-13-PHC-009,PHC Sanwer 2,PHC,Madhya Pradesh,MP,Indore,Sanwer,22.82295,75.7266,50000,10,OPERATIONAL,Reference seed (prototype),MP-13-PHC-009,reference_seed_generated
+MH-05-PHC-001,PHC Amravati,PHC,Maharashtra,MH,Amravati,Amravati,21.02708,77.68657,50000,6,OPERATIONAL,Reference seed (prototype),MH-05-PHC-001,reference_seed_generated
+MH-05-PHC-002,PHC Amravati 2,PHC,Maharashtra,MH,Amravati,Amravati,21.08238,77.90276,50000,12,OPERATIONAL,Reference seed (prototype),MH-05-PHC-002,reference_seed_generated
+MH-05-PHC-007,PHC Chandurbazar,PHC,Maharashtra,MH,Amravati,Chandurbazar,21.02165,77.93265,50000,6,OPERATIONAL,Reference seed (prototype),MH-05-PHC-007,reference_seed_generated
+MH-05-PHC-008,PHC Chandurbazar 2,PHC,Maharashtra,MH,Amravati,Chandurbazar,21.13595,77.93701,50000,6,OPERATIONAL,Reference seed (prototype),MH-05-PHC-008,reference_seed_generated
+MH-05-PHC-009,PHC Chandurbazar 3,PHC,Maharashtra,MH,Amravati,Chandurbazar,21.07117,77.73475,50000,10,OPERATIONAL,Reference seed (prototype),MH-05-PHC-009,reference_seed_generated
+MH-05-PHC-005,PHC Daryapur,PHC,Maharashtra,MH,Amravati,Daryapur,20.78861,77.92489,50000,10,OPERATIONAL,Reference seed (prototype),MH-05-PHC-005,reference_seed_generated
+MH-05-PHC-006,PHC Daryapur 2,PHC,Maharashtra,MH,Amravati,Daryapur,21.11662,77.67162,50000,6,OPERATIONAL,Reference seed (prototype),MH-05-PHC-006,reference_seed_generated
+MH-05-PHC-003,PHC Morshi,PHC,Maharashtra,MH,Amravati,Morshi,21.04542,77.66392,50000,6,OPERATIONAL,Reference seed (prototype),MH-05-PHC-003,reference_seed_generated
+MH-05-PHC-004,PHC Morshi 2,PHC,Maharashtra,MH,Amravati,Morshi,21.00706,77.67004,50000,10,OPERATIONAL,Reference seed (prototype),MH-05-PHC-004,reference_seed_generated
+MH-13-PHC-001,PHC Hingna,PHC,Maharashtra,MH,Nagpur,Hingna,21.31764,78.89419,23301,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-001,reference_seed_generated
+MH-13-PHC-002,PHC Hingna 2,PHC,Maharashtra,MH,Nagpur,Hingna,21.17697,79.15457,27822,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-002,reference_seed_generated
+MH-13-PHC-003,PHC Hingna 3,PHC,Maharashtra,MH,Nagpur,Hingna,21.04712,79.0153,32207,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-003,reference_seed_generated
+MH-13-PHC-004,PHC Kamptee,PHC,Maharashtra,MH,Nagpur,Kamptee,21.26389,79.23046,26624,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-004,reference_seed_generated
+MH-13-PHC-005,PHC Kamptee 2,PHC,Maharashtra,MH,Nagpur,Kamptee,21.17703,79.02565,35905,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-005,reference_seed_generated
+MH-13-PHC-006,PHC Kamptee 3,PHC,Maharashtra,MH,Nagpur,Kamptee,21.28636,79.18587,22788,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-006,reference_seed_generated
+MH-13-PHC-007,PHC Kamptee 4,PHC,Maharashtra,MH,Nagpur,Kamptee,21.07056,78.96123,22498,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-007,reference_seed_generated
+MH-13-PHC-008,PHC Kamptee 5,PHC,Maharashtra,MH,Nagpur,Kamptee,21.05881,79.2219,22969,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-008,reference_seed_generated
+MH-13-PHC-036,PHC Kheda,PHC,Maharashtra,MH,Nagpur,Kheda,21.06392,79.13489,26304,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-036,reference_seed_generated
+MH-13-PHC-037,PHC Kheda 2,PHC,Maharashtra,MH,Nagpur,Kheda,21.03527,79.27732,26435,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-037,reference_seed_generated
+MH-13-PHC-038,PHC Kheda 3,PHC,Maharashtra,MH,Nagpur,Kheda,21.02992,78.89398,33310,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-038,reference_seed_generated
+MH-13-PHC-039,PHC Kheda 4,PHC,Maharashtra,MH,Nagpur,Kheda,21.0934,79.05269,34881,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-039,reference_seed_generated
+MH-13-PHC-009,PHC Kuhi,PHC,Maharashtra,MH,Nagpur,Kuhi,21.26484,79.21475,22348,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-009,reference_seed_generated
+MH-13-PHC-010,PHC Kuhi 2,PHC,Maharashtra,MH,Nagpur,Kuhi,21.1064,79.18712,20950,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-010,reference_seed_generated
+MH-13-PHC-011,PHC Kuhi 3,PHC,Maharashtra,MH,Nagpur,Kuhi,21.26842,79.26175,31575,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-011,reference_seed_generated
+MH-13-PHC-012,PHC Kuhi 4,PHC,Maharashtra,MH,Nagpur,Kuhi,21.05956,78.92519,27036,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-012,reference_seed_generated
+MH-13-PHC-013,PHC Kuhi 5,PHC,Maharashtra,MH,Nagpur,Kuhi,21.30877,79.15606,28103,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-013,reference_seed_generated
+MH-13-PHC-040,PHC Malhar,PHC,Maharashtra,MH,Nagpur,Malhar,21.07638,79.16052,35059,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-040,reference_seed_generated
+MH-13-PHC-041,PHC Malhar 2,PHC,Maharashtra,MH,Nagpur,Malhar,21.00204,79.05728,27726,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-041,reference_seed_generated
+MH-13-PHC-027,PHC Mauda,PHC,Maharashtra,MH,Nagpur,Mauda,21.21369,79.2326,28764,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-027,reference_seed_generated
+MH-13-PHC-028,PHC Mauda 2,PHC,Maharashtra,MH,Nagpur,Mauda,20.95403,78.98951,28117,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-028,reference_seed_generated
+MH-13-PHC-029,PHC Mauda 3,PHC,Maharashtra,MH,Nagpur,Mauda,21.06335,79.04181,26246,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-029,reference_seed_generated
+MH-13-PHC-030,PHC Mauda 4,PHC,Maharashtra,MH,Nagpur,Mauda,21.02021,79.14377,25757,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-030,reference_seed_generated
+MH-13-PHC-031,PHC Mauda 5,PHC,Maharashtra,MH,Nagpur,Mauda,21.05511,78.93634,30719,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-031,reference_seed_generated
+MH-13-PHC-025,PHC Narkhed,PHC,Maharashtra,MH,Nagpur,Narkhed,20.98488,79.18819,24834,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-025,reference_seed_generated
+MH-13-PHC-026,PHC Narkhed 2,PHC,Maharashtra,MH,Nagpur,Narkhed,20.98428,79.25206,24699,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-026,reference_seed_generated
+MH-13-PHC-032,PHC Ramtek,PHC,Maharashtra,MH,Nagpur,Ramtek,20.95981,79.21194,32448,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-032,reference_seed_generated
+MH-13-PHC-033,PHC Ramtek 2,PHC,Maharashtra,MH,Nagpur,Ramtek,21.25687,79.16202,34637,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-033,reference_seed_generated
+MH-13-PHC-034,PHC Ramtek 3,PHC,Maharashtra,MH,Nagpur,Ramtek,21.03357,79.27003,27106,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-034,reference_seed_generated
+MH-13-PHC-035,PHC Ramtek 4,PHC,Maharashtra,MH,Nagpur,Ramtek,21.00129,78.97215,30828,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-035,reference_seed_generated
+MH-13-PHC-014,PHC Saoner,PHC,Maharashtra,MH,Nagpur,Saoner,21.28936,79.2656,33293,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-014,reference_seed_generated
+MH-13-PHC-015,PHC Saoner 2,PHC,Maharashtra,MH,Nagpur,Saoner,21.19735,79.26979,30170,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-015,reference_seed_generated
+MH-13-PHC-016,PHC Saoner 3,PHC,Maharashtra,MH,Nagpur,Saoner,21.10831,78.91949,30759,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-016,reference_seed_generated
+MH-13-PHC-017,PHC Saoner 4,PHC,Maharashtra,MH,Nagpur,Saoner,21.09352,79.18195,23724,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-017,reference_seed_generated
+MH-13-PHC-018,PHC Saoner 5,PHC,Maharashtra,MH,Nagpur,Saoner,21.331,78.9459,35496,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-018,reference_seed_generated
+MH-13-PHC-019,PHC Saoner 6,PHC,Maharashtra,MH,Nagpur,Saoner,20.95933,79.26466,21390,6,OPERATIONAL,Reference seed (prototype),MH-13-PHC-019,reference_seed_generated
+MH-13-PHC-020,PHC Umred,PHC,Maharashtra,MH,Nagpur,Umred,21.10643,79.19591,24666,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-020,reference_seed_generated
+MH-13-PHC-021,PHC Umred 2,PHC,Maharashtra,MH,Nagpur,Umred,21.20668,79.01921,28497,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-021,reference_seed_generated
+MH-13-PHC-022,PHC Umred 3,PHC,Maharashtra,MH,Nagpur,Umred,21.34399,78.97528,30814,12,OPERATIONAL,Reference seed (prototype),MH-13-PHC-022,reference_seed_generated
+MH-13-PHC-023,PHC Umred 4,PHC,Maharashtra,MH,Nagpur,Umred,20.94983,79.28442,34275,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-023,reference_seed_generated
+MH-13-PHC-024,PHC Umred 5,PHC,Maharashtra,MH,Nagpur,Umred,21.30253,79.2678,31918,10,OPERATIONAL,Reference seed (prototype),MH-13-PHC-024,reference_seed_generated
+MH-22-PHC-004,PHC Deoli,PHC,Maharashtra,MH,Wardha,Deoli,20.55423,78.70404,33848,6,OPERATIONAL,Reference seed (prototype),MH-22-PHC-004,reference_seed_generated
+MH-22-PHC-005,PHC Deoli 2,PHC,Maharashtra,MH,Wardha,Deoli,20.59973,78.47923,21346,6,OPERATIONAL,Reference seed (prototype),MH-22-PHC-005,reference_seed_generated
+MH-22-PHC-006,PHC Hinganghat,PHC,Maharashtra,MH,Wardha,Hinganghat,20.86805,78.4803,31206,12,OPERATIONAL,Reference seed (prototype),MH-22-PHC-006,reference_seed_generated
+MH-22-PHC-007,PHC Hinganghat 2,PHC,Maharashtra,MH,Wardha,Hinganghat,20.61263,78.80218,31062,6,OPERATIONAL,Reference seed (prototype),MH-22-PHC-007,reference_seed_generated
+MH-22-PHC-008,PHC Hinganghat 3,PHC,Maharashtra,MH,Wardha,Hinganghat,20.57735,78.72911,24013,10,OPERATIONAL,Reference seed (prototype),MH-22-PHC-008,reference_seed_generated
+MH-22-PHC-009,PHC Hinganghat 4,PHC,Maharashtra,MH,Wardha,Hinganghat,20.82781,78.51253,22746,6,OPERATIONAL,Reference seed (prototype),MH-22-PHC-009,reference_seed_generated
+MH-22-PHC-010,PHC Samudrapur,PHC,Maharashtra,MH,Wardha,Samudrapur,20.92568,78.53746,35298,12,OPERATIONAL,Reference seed (prototype),MH-22-PHC-010,reference_seed_generated
+MH-22-PHC-011,PHC Samudrapur 2,PHC,Maharashtra,MH,Wardha,Samudrapur,20.86108,78.47315,22622,6,OPERATIONAL,Reference seed (prototype),MH-22-PHC-011,reference_seed_generated
+MH-22-PHC-012,PHC Samudrapur 3,PHC,Maharashtra,MH,Wardha,Samudrapur,20.69269,78.73856,27722,12,OPERATIONAL,Reference seed (prototype),MH-22-PHC-012,reference_seed_generated
+MH-22-PHC-001,PHC Wardha,PHC,Maharashtra,MH,Wardha,Wardha,20.81252,78.66874,27845,12,OPERATIONAL,Reference seed (prototype),MH-22-PHC-001,reference_seed_generated
+MH-22-PHC-002,PHC Wardha 2,PHC,Maharashtra,MH,Wardha,Wardha,20.87122,78.53535,29218,12,OPERATIONAL,Reference seed (prototype),MH-22-PHC-002,reference_seed_generated
+MH-22-PHC-003,PHC Wardha 3,PHC,Maharashtra,MH,Wardha,Wardha,20.61424,78.73893,27400,10,OPERATIONAL,Reference seed (prototype),MH-22-PHC-003,reference_seed_generated
+OD-04-PHC-001,PHC Athagad,PHC,Odisha,OD,Cuttack,Athagad,20.31198,86.06672,37528,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-001,reference_seed_generated
+OD-04-PHC-002,PHC Athagad 2,PHC,Odisha,OD,Cuttack,Athagad,20.3395,85.82647,39520,10,OPERATIONAL,Reference seed (prototype),OD-04-PHC-002,reference_seed_generated
+OD-04-PHC-003,PHC Athagad 3,PHC,Odisha,OD,Cuttack,Athagad,20.62834,85.82075,50000,12,OPERATIONAL,Reference seed (prototype),OD-04-PHC-003,reference_seed_generated
+OD-04-PHC-004,PHC Athagad 4,PHC,Odisha,OD,Cuttack,Athagad,20.30441,85.69073,37738,10,OPERATIONAL,Reference seed (prototype),OD-04-PHC-004,reference_seed_generated
+OD-04-PHC-005,PHC Barang,PHC,Odisha,OD,Cuttack,Barang,20.49958,85.94748,37205,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-005,reference_seed_generated
+OD-04-PHC-006,PHC Barang 2,PHC,Odisha,OD,Cuttack,Barang,20.30517,85.74709,50000,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-006,reference_seed_generated
+OD-04-PHC-007,PHC Cuttack Sadar,PHC,Odisha,OD,Cuttack,Cuttack Sadar,20.41559,86.01295,41103,10,OPERATIONAL,Reference seed (prototype),OD-04-PHC-007,reference_seed_generated
+OD-04-PHC-008,PHC Cuttack Sadar 2,PHC,Odisha,OD,Cuttack,Cuttack Sadar,20.58744,85.81838,50000,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-008,reference_seed_generated
+OD-04-PHC-009,PHC Cuttack Sadar 3,PHC,Odisha,OD,Cuttack,Cuttack Sadar,20.5883,85.79003,50000,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-009,reference_seed_generated
+OD-04-PHC-010,PHC Mahanga,PHC,Odisha,OD,Cuttack,Mahanga,20.29167,85.72769,50000,12,OPERATIONAL,Reference seed (prototype),OD-04-PHC-010,reference_seed_generated
+OD-04-PHC-011,PHC Mahanga 2,PHC,Odisha,OD,Cuttack,Mahanga,20.38831,85.6933,38890,10,OPERATIONAL,Reference seed (prototype),OD-04-PHC-011,reference_seed_generated
+OD-04-PHC-012,PHC Niali,PHC,Odisha,OD,Cuttack,Niali,20.3588,86.05993,43009,10,OPERATIONAL,Reference seed (prototype),OD-04-PHC-012,reference_seed_generated
+OD-04-PHC-013,PHC Niali 2,PHC,Odisha,OD,Cuttack,Niali,20.50333,85.82184,48131,12,OPERATIONAL,Reference seed (prototype),OD-04-PHC-013,reference_seed_generated
+OD-04-PHC-014,PHC Niali 3,PHC,Odisha,OD,Cuttack,Niali,20.6347,85.81946,33247,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-014,reference_seed_generated
+OD-04-PHC-015,PHC Niali 4,PHC,Odisha,OD,Cuttack,Niali,20.49313,86.0297,34856,6,OPERATIONAL,Reference seed (prototype),OD-04-PHC-015,reference_seed_generated
+OD-21-PHC-001,PHC Balianta,PHC,Odisha,OD,Khordha,Balianta,20.23573,85.76617,42566,12,OPERATIONAL,Reference seed (prototype),OD-21-PHC-001,reference_seed_generated
+OD-21-PHC-002,PHC Balianta 2,PHC,Odisha,OD,Khordha,Balianta,20.08111,85.67697,37577,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-002,reference_seed_generated
+OD-21-PHC-003,PHC Bolgarh,PHC,Odisha,OD,Khordha,Bolgarh,20.23544,85.95159,50000,6,OPERATIONAL,Reference seed (prototype),OD-21-PHC-003,reference_seed_generated
+OD-21-PHC-004,PHC Bolgarh 2,PHC,Odisha,OD,Khordha,Bolgarh,20.25612,85.65252,37764,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-004,reference_seed_generated
+OD-21-PHC-005,PHC Chilika,PHC,Odisha,OD,Khordha,Chilika,19.99167,85.96622,48446,6,OPERATIONAL,Reference seed (prototype),OD-21-PHC-005,reference_seed_generated
+OD-21-PHC-006,PHC Chilika 2,PHC,Odisha,OD,Khordha,Chilika,20.27445,85.98556,29392,6,OPERATIONAL,Reference seed (prototype),OD-21-PHC-006,reference_seed_generated
+OD-21-PHC-007,PHC Chilika 3,PHC,Odisha,OD,Khordha,Chilika,19.99465,85.87327,33086,6,OPERATIONAL,Reference seed (prototype),OD-21-PHC-007,reference_seed_generated
+OD-21-PHC-008,PHC Khordha Sardar,PHC,Odisha,OD,Khordha,Khordha Sardar,20.3511,85.76365,34868,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-008,reference_seed_generated
+OD-21-PHC-009,PHC Khordha Sardar 2,PHC,Odisha,OD,Khordha,Khordha Sardar,20.2168,85.70559,40390,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-009,reference_seed_generated
+OD-21-PHC-010,PHC Khordha Sardar 3,PHC,Odisha,OD,Khordha,Khordha Sardar,20.26225,85.78054,41112,12,OPERATIONAL,Reference seed (prototype),OD-21-PHC-010,reference_seed_generated
+OD-21-PHC-011,PHC Tangijog,PHC,Odisha,OD,Khordha,Tangijog,20.07421,85.65254,35990,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-011,reference_seed_generated
+OD-21-PHC-012,PHC Tangijog 2,PHC,Odisha,OD,Khordha,Tangijog,20.35769,85.94964,41188,12,OPERATIONAL,Reference seed (prototype),OD-21-PHC-012,reference_seed_generated
+OD-21-PHC-013,PHC Tangijog 3,PHC,Odisha,OD,Khordha,Tangijog,20.03489,85.93836,40871,12,OPERATIONAL,Reference seed (prototype),OD-21-PHC-013,reference_seed_generated
+OD-21-PHC-014,PHC Tangijog 4,PHC,Odisha,OD,Khordha,Tangijog,20.00623,85.73316,50000,10,OPERATIONAL,Reference seed (prototype),OD-21-PHC-014,reference_seed_generated
+RJ-09-PHC-001,PHC Amer,PHC,Rajasthan,RJ,Jaipur,Amer,26.79184,75.65527,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-001,reference_seed_generated
+RJ-09-PHC-002,PHC Amer 2,PHC,Rajasthan,RJ,Jaipur,Amer,26.73062,75.91005,50000,6,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-002,reference_seed_generated
+RJ-09-PHC-003,PHC Amer 3,PHC,Rajasthan,RJ,Jaipur,Amer,26.95229,75.92645,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-003,reference_seed_generated
+RJ-09-PHC-004,PHC Bassi,PHC,Rajasthan,RJ,Jaipur,Bassi,26.81242,75.64256,50000,10,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-004,reference_seed_generated
+RJ-09-PHC-005,PHC Bassi 2,PHC,Rajasthan,RJ,Jaipur,Bassi,26.87082,75.88175,50000,10,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-005,reference_seed_generated
+RJ-09-PHC-006,PHC Chaksu,PHC,Rajasthan,RJ,Jaipur,Chaksu,26.81524,75.71164,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-006,reference_seed_generated
+RJ-09-PHC-007,PHC Chaksu 2,PHC,Rajasthan,RJ,Jaipur,Chaksu,26.75694,75.92681,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-007,reference_seed_generated
+RJ-09-PHC-008,PHC Chaksu 3,PHC,Rajasthan,RJ,Jaipur,Chaksu,26.8748,75.92785,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-008,reference_seed_generated
+RJ-09-PHC-009,PHC Chaksu 4,PHC,Rajasthan,RJ,Jaipur,Chaksu,26.87604,75.97234,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-009,reference_seed_generated
+RJ-09-PHC-010,PHC Jamwa Ramgarh,PHC,Rajasthan,RJ,Jaipur,Jamwa Ramgarh,26.73238,75.95617,50000,10,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-010,reference_seed_generated
+RJ-09-PHC-011,PHC Jamwa Ramgarh 2,PHC,Rajasthan,RJ,Jaipur,Jamwa Ramgarh,26.74653,75.72202,50000,6,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-011,reference_seed_generated
+RJ-09-PHC-012,PHC Phulera,PHC,Rajasthan,RJ,Jaipur,Phulera,26.74643,75.73679,50000,10,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-012,reference_seed_generated
+RJ-09-PHC-013,PHC Phulera 2,PHC,Rajasthan,RJ,Jaipur,Phulera,26.8601,75.93342,50000,12,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-013,reference_seed_generated
+RJ-09-PHC-014,PHC Phulera 3,PHC,Rajasthan,RJ,Jaipur,Phulera,26.99255,75.73866,50000,6,OPERATIONAL,Reference seed (prototype),RJ-09-PHC-014,reference_seed_generated
+RJ-10-PHC-001,PHC Bilara,PHC,Rajasthan,RJ,Jodhpur,Bilara,26.31164,73.0595,50000,12,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-001,reference_seed_generated
+RJ-10-PHC-002,PHC Bilara 2,PHC,Rajasthan,RJ,Jodhpur,Bilara,26.05387,72.94498,50000,10,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-002,reference_seed_generated
+RJ-10-PHC-003,PHC Bilara 3,PHC,Rajasthan,RJ,Jodhpur,Bilara,26.29206,73.08416,50000,12,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-003,reference_seed_generated
+RJ-10-PHC-004,PHC Jodhpur,PHC,Rajasthan,RJ,Jodhpur,Jodhpur,26.43136,73.19638,50000,6,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-004,reference_seed_generated
+RJ-10-PHC-005,PHC Jodhpur 2,PHC,Rajasthan,RJ,Jodhpur,Jodhpur,26.43654,72.97841,50000,6,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-005,reference_seed_generated
+RJ-10-PHC-006,PHC Luni,PHC,Rajasthan,RJ,Jodhpur,Luni,26.15976,72.85723,50000,12,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-006,reference_seed_generated
+RJ-10-PHC-007,PHC Luni 2,PHC,Rajasthan,RJ,Jodhpur,Luni,26.38265,73.21038,50000,10,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-007,reference_seed_generated
+RJ-10-PHC-008,PHC Luni 3,PHC,Rajasthan,RJ,Jodhpur,Luni,26.39238,73.10554,50000,10,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-008,reference_seed_generated
+RJ-10-PHC-009,PHC Osian,PHC,Rajasthan,RJ,Jodhpur,Osian,26.40177,73.12457,50000,12,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-009,reference_seed_generated
+RJ-10-PHC-010,PHC Osian 2,PHC,Rajasthan,RJ,Jodhpur,Osian,26.38821,72.82672,50000,10,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-010,reference_seed_generated
+RJ-10-PHC-011,PHC Osian 3,PHC,Rajasthan,RJ,Jodhpur,Osian,26.39102,73.14744,50000,6,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-011,reference_seed_generated
+RJ-10-PHC-012,PHC Phalodi,PHC,Rajasthan,RJ,Jodhpur,Phalodi,26.09466,73.2079,50000,12,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-012,reference_seed_generated
+RJ-10-PHC-013,PHC Phalodi 2,PHC,Rajasthan,RJ,Jodhpur,Phalodi,26.12737,72.93371,50000,6,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-013,reference_seed_generated
+RJ-10-PHC-014,PHC Phalodi 3,PHC,Rajasthan,RJ,Jodhpur,Phalodi,26.20807,73.07973,50000,6,OPERATIONAL,Reference seed (prototype),RJ-10-PHC-014,reference_seed_generated
+TN-31-PHC-001,PHC Annur,PHC,Tamil Nadu,TN,Coimbatore,Annur,10.96336,77.0556,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-001,reference_seed_generated
+TN-31-PHC-002,PHC Annur 2,PHC,Tamil Nadu,TN,Coimbatore,Annur,10.98197,77.08241,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-002,reference_seed_generated
+TN-31-PHC-003,PHC Coimbatore North,PHC,Tamil Nadu,TN,Coimbatore,Coimbatore North,11.17017,77.10559,50000,10,OPERATIONAL,Reference seed (prototype),TN-31-PHC-003,reference_seed_generated
+TN-31-PHC-004,PHC Coimbatore North 2,PHC,Tamil Nadu,TN,Coimbatore,Coimbatore North,11.20862,77.12478,50000,10,OPERATIONAL,Reference seed (prototype),TN-31-PHC-004,reference_seed_generated
+TN-31-PHC-005,PHC Coimbatore North 3,PHC,Tamil Nadu,TN,Coimbatore,Coimbatore North,10.93751,76.86634,42518,6,OPERATIONAL,Reference seed (prototype),TN-31-PHC-005,reference_seed_generated
+TN-31-PHC-006,PHC Coimbatore North 4,PHC,Tamil Nadu,TN,Coimbatore,Coimbatore North,11.09237,76.89002,50000,10,OPERATIONAL,Reference seed (prototype),TN-31-PHC-006,reference_seed_generated
+TN-31-PHC-007,PHC Kinathukadavu,PHC,Tamil Nadu,TN,Coimbatore,Kinathukadavu,11.1948,76.78819,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-007,reference_seed_generated
+TN-31-PHC-008,PHC Kinathukadavu 2,PHC,Tamil Nadu,TN,Coimbatore,Kinathukadavu,10.91667,76.98759,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-008,reference_seed_generated
+TN-31-PHC-009,PHC Pollachi,PHC,Tamil Nadu,TN,Coimbatore,Pollachi,10.89413,76.85179,47808,10,OPERATIONAL,Reference seed (prototype),TN-31-PHC-009,reference_seed_generated
+TN-31-PHC-010,PHC Pollachi 2,PHC,Tamil Nadu,TN,Coimbatore,Pollachi,10.9511,76.82289,40659,6,OPERATIONAL,Reference seed (prototype),TN-31-PHC-010,reference_seed_generated
+TN-31-PHC-011,PHC Pollachi 3,PHC,Tamil Nadu,TN,Coimbatore,Pollachi,10.91509,76.82923,39953,6,OPERATIONAL,Reference seed (prototype),TN-31-PHC-011,reference_seed_generated
+TN-31-PHC-012,PHC Pollachi 4,PHC,Tamil Nadu,TN,Coimbatore,Pollachi,11.2056,77.00117,44770,6,OPERATIONAL,Reference seed (prototype),TN-31-PHC-012,reference_seed_generated
+TN-31-PHC-013,PHC Sulur,PHC,Tamil Nadu,TN,Coimbatore,Sulur,10.93779,76.86834,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-013,reference_seed_generated
+TN-31-PHC-014,PHC Sulur 2,PHC,Tamil Nadu,TN,Coimbatore,Sulur,10.82042,76.75835,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-014,reference_seed_generated
+TN-31-PHC-015,PHC Sulur 3,PHC,Tamil Nadu,TN,Coimbatore,Sulur,10.83544,76.84295,50000,10,OPERATIONAL,Reference seed (prototype),TN-31-PHC-015,reference_seed_generated
+TN-31-PHC-016,PHC Sulur 4,PHC,Tamil Nadu,TN,Coimbatore,Sulur,11.12009,77.02111,50000,12,OPERATIONAL,Reference seed (prototype),TN-31-PHC-016,reference_seed_generated
+TN-32-PHC-001,PHC Attur,PHC,Tamil Nadu,TN,Salem,Attur,11.53231,78.23458,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-001,reference_seed_generated
+TN-32-PHC-002,PHC Attur 2,PHC,Tamil Nadu,TN,Salem,Attur,11.86401,78.33829,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-002,reference_seed_generated
+TN-32-PHC-003,PHC Mettur,PHC,Tamil Nadu,TN,Salem,Mettur,11.70235,78.0884,50000,12,OPERATIONAL,Reference seed (prototype),TN-32-PHC-003,reference_seed_generated
+TN-32-PHC-004,PHC Mettur 2,PHC,Tamil Nadu,TN,Salem,Mettur,11.60477,78.09522,50000,10,OPERATIONAL,Reference seed (prototype),TN-32-PHC-004,reference_seed_generated
+TN-32-PHC-005,PHC Omalur,PHC,Tamil Nadu,TN,Salem,Omalur,11.7052,78.28605,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-005,reference_seed_generated
+TN-32-PHC-006,PHC Omalur 2,PHC,Tamil Nadu,TN,Salem,Omalur,11.84211,78.01074,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-006,reference_seed_generated
+TN-32-PHC-007,PHC Omalur 3,PHC,Tamil Nadu,TN,Salem,Omalur,11.73591,78.05224,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-007,reference_seed_generated
+TN-32-PHC-008,PHC Sankagiri,PHC,Tamil Nadu,TN,Salem,Sankagiri,11.61644,78.02694,50000,12,OPERATIONAL,Reference seed (prototype),TN-32-PHC-008,reference_seed_generated
+TN-32-PHC-009,PHC Sankagiri 2,PHC,Tamil Nadu,TN,Salem,Sankagiri,11.72941,77.96472,50000,10,OPERATIONAL,Reference seed (prototype),TN-32-PHC-009,reference_seed_generated
+TN-32-PHC-010,PHC Yercaud,PHC,Tamil Nadu,TN,Salem,Yercaud,11.74077,78.10667,50000,12,OPERATIONAL,Reference seed (prototype),TN-32-PHC-010,reference_seed_generated
+TN-32-PHC-011,PHC Yercaud 2,PHC,Tamil Nadu,TN,Salem,Yercaud,11.83875,78.08576,50000,6,OPERATIONAL,Reference seed (prototype),TN-32-PHC-011,reference_seed_generated
+TN-32-PHC-012,PHC Yercaud 3,PHC,Tamil Nadu,TN,Salem,Yercaud,11.5111,78.3438,50000,12,OPERATIONAL,Reference seed (prototype),TN-32-PHC-012,reference_seed_generated

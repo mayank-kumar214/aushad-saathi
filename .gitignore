@@ -1,0 +1,87 @@
+# ── Python ──────────────────────────────────────────────
+# deps and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.pyc/
+.venv/
+venv/
+env/
+.coverage
+htmlcov/
+*.log
+
+# ── Node / Next.js ──────────────────────────────────────
+# deps
+node_modules/
+.pnp
+.pnp.js
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+coverage/
+frontend/coverage/
+
+# next.js
+.frontend/.next/
+frontend/.next/
+frontend/out/
+out/
+
+# production
+frontend/build/
+build/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+
+# typescript
+*.tsbuildinfo
+frontend/next-env.d.ts
+
+# ── Secrets / env ───────────────────────────────────────
+# env files (never commit real secrets)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+!/.env.example
+
+# ── Data: track curated inputs, ignore regenerable downloads/outputs ──
+# Raw fetched datasets + processed parquet are regenerable via `make fetch-data`:
+data/raw/
+data/processed/*.parquet
+voice_engine/media/
+!voice_engine/sample_audio/
+voice_engine/sample_audio/*.mp3
+voice_engine/sample_audio/*.wav
+
+# ── IDE / OS ────────────────────────────────────────────
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+Thumbs.db

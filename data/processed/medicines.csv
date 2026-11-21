@@ -1,0 +1,21 @@
+medicine_code,name,category,unit,criticality,reorder_threshold,minimum_buffer_days,source,source_url,nlem_year
+PARA_500,Paracetamol 500mg,Antipyretic Analgesic,tablet,MEDIUM,200,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+ORS_LOW,ORS Sachet Low Osmolarity,ORS & Fluids,sachet,HIGH,100,10,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+INSU_MIX,Insulin Human Mixtard 30/70,Vital / Endocrine,via,CRITICAL,150,7,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+AMOX_500,Amoxicillin 500mg,Antibiotic,capsule,MEDIUM,250,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+AMLO_5,Amlodipine 5mg,Cardiovascular,tablet,HIGH,300,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+METFORMIN_500,Metformin 500mg,Antidiabetic,tablet,HIGH,300,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+ALBEN_400,Albendazole 400mg,Anthelmintic,tablet,MEDIUM,150,30,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+NS_500,Sodium Chloride 0.9% IV Infusion 500ml,ORS & Fluids,bottle,HIGH,100,7,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+ARTE_LC,Artemether + Lumefantrine 20/120mg,Antimalarial,tablet,HIGH,120,10,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+CETI_10,Cetirizine 10mg,Antihistamine,tablet,LOW,200,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+ZINC_20,Zinc Sulphate 20mg,Diarrhoea Management,tablet,MEDIUM,200,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+DICY_10,Dicyclomine 10mg,Antispasmodic,tablet,LOW,150,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+TAB_IBU_400,Ibuprofen 400mg,Antipyretic Analgesic,tablet,LOW,200,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+DOXY_100,Doxycycline 100mg,Antibiotic,capsule,MEDIUM,150,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+VIT_A_200k,Vitamin A Retinol 200000 IU,Critical Vitamin,capsule,HIGH,100,30,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+IRON_FOLIC,Iron + Folic Acid 100mg+0.5mg,Anemia Supplement,tablet,MEDIUM,400,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+AZT_250,Azithromycin 250mg,Antibiotic,tablet,MEDIUM,150,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+CV_350,Combined Oral Contraceptive Pill,Hormonal Contraceptive,strip,LOW,80,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+PHEN_25,Phenytoin 100mg,Antiepileptic,tablet,HIGH,150,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
+SALB_100,Salbutamol Inhaler 100mcg,Respiratory / Asthma,inhaler,MEDIUM,60,14,NLEM 2022 - Selected Subset,https://www.cdsco.gov.in,2022
