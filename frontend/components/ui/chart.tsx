@@ -18,7 +18,7 @@ const ChartContainer = React.forwardRef<
     {config && (
       <div className="flex flex-wrap gap-4 mt-4" role="legend" aria-label="Chart legend">
         {Object.entries(config).map(([key, { label, icon: Icon, color }]) => (
-          <div key={key} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <div key={key} className="flex items-center gap-1.5 text-xs text-ink-muted">
             {Icon && <Icon className="h-3 w-3" style={{ color }} />}
             {color && !Icon && (
               <span className="h-3 w-3 rounded" style={{ backgroundColor: color }} />
@@ -50,7 +50,7 @@ const ChartTooltipContent = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "bg-popover p-3 text-xs rounded-md border shadow-lg",
+      "rounded-[8px] border border-hairline bg-canvas p-3 text-xs",
       className
     )}
     {...props}
@@ -70,7 +70,7 @@ const ChartLegendContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)} {...props} />
+  <div ref={ref} className={cn("flex items-center gap-1.5 text-xs text-ink-muted", className)} {...props} />
 ))
 ChartLegendContent.displayName = "ChartLegendContent"
 

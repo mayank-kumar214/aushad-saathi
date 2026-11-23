@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from backend.app.models import Priority, TransferStatus, TransferEventType, VoiceUrgency
 
@@ -94,6 +94,23 @@ class TransferAction(BaseModel):
     action: TransferEventType  # APPROVED | DISPATCHED | DELIVERED | REJECTED | CANCELLED
     note: str | None = None
 
+    @model_validator(mode="after")
+    def require_rejection_reason(self):
+        if self.action == TransferEventType.REJECTED and (
+            self.note is None or not self.note.strip()
+        ):
+            raise ValueError("rejection reason is required")
+        return self
+
+
+class TransferEventResponse(BaseModel):
+    id: int
+    event_type: str
+    timestamp: datetime
+    actor_user_id: int | None = None
+    note: str | None = None
+    provenance: str
+
 
 class TransferResponse(BaseModel):
     id: int
@@ -110,6 +127,7 @@ class TransferResponse(BaseModel):
     created_at: datetime
     dispatched_at: datetime | None = None
     delivered_at: datetime | None = None
+    events: list[TransferEventResponse] = Field(default_factory=list)
 
 
 class VoiceSubmit(BaseModel):

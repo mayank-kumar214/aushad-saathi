@@ -4,66 +4,118 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-    /* Semantic design tokens (ui-context.md) — light theme */
-    --background: #f4f6f8;
-    --foreground: #0d1b2a;
-    --card: #ffffff;
-    --card-foreground: #0d1b2a;
-    --popover: #ffffff;
-    --popover-foreground: #0d1b2a;
-    --primary: #0f3a5f;
-    --primary-foreground: #ffffff;
-    --secondary: #fafbfc;
-    --secondary-foreground: #0d1b2a;
-    --muted: #fafbfc;
-    --muted-foreground: #55606e;
-    --accent: #0e7c86;
-    --accent-foreground: #ffffff;
-    --destructive: #c0392b;
+    --primary: #0f766e;
+    --primary-hover: #0b5f58;
+    --primary-pressed: #084f49;
+    --primary-contrast: #ffffff;
+
+    --ink: #161616;
+    --ink-muted: #525252;
+    --ink-subtle: #8c8c8c;
+    --canvas: #ffffff;
+    --surface-1: #f4f4f4;
+    --surface-2: #e0e0e0;
+    --hairline: #e0e0e0;
+    --hairline-strong: #161616;
+    --inverse-canvas: #161616;
+    --inverse-surface-1: #262626;
+    --inverse-ink: #ffffff;
+    --inverse-ink-muted: #c6c6c6;
+
+    --success: #24a148;
+    --warning: #f1c21b;
+    --error: #da1e28;
+    --info: #0f766e;
+    --simulated: #8c8c8c;
+
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: var(--canvas);
+    --card-foreground: var(--ink);
+    --popover: var(--canvas);
+    --popover-foreground: var(--ink);
+    --primary-foreground: var(--primary-contrast);
+    --secondary: var(--surface-1);
+    --secondary-foreground: var(--ink);
+    --muted: var(--surface-1);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--primary);
+    --accent-foreground: var(--primary-contrast);
+    --destructive: var(--error);
     --destructive-foreground: #ffffff;
-    --border: #e2e6eb;
-    --input: #e2e6eb;
-    --ring: #1d6fb8;
-    --radius: 0.375rem;
+    --border: var(--hairline);
+    --input: var(--surface-1);
+    --ring: var(--primary);
+    --radius: 8px;
+
+    --space-xxs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-xxl: 48px;
+    --space-section: 96px;
+    --content-width: 1584px;
 }
 
 .dark {
-    --background: #0f172a;
-    --foreground: #f1f5f9;
-    --card: #1e293b;
-    --card-foreground: #f1f5f9;
-    --popover: #1e293b;
-    --popover-foreground: #f1f5f9;
-    --primary: #3b82f6;
-    --primary-foreground: #ffffff;
-    --secondary: #1e293b;
-    --secondary-foreground: #f1f5f9;
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-    --accent: #14b8a6;
-    --accent-foreground: #ffffff;
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-    --border: #334155;
-    --input: #334155;
-    --ring: #3b82f6;
-    --radius: 0.375rem;
+    --canvas: #161616;
+    --surface-1: #262626;
+    --surface-2: #393939;
+    --ink: #ffffff;
+    --ink-muted: #c6c6c6;
+    --ink-subtle: #a8a8a8;
+    --hairline: #525252;
+    --hairline-strong: #ffffff;
+    --inverse-canvas: #f4f4f4;
+    --inverse-surface-1: #e0e0e0;
+    --inverse-ink: #161616;
+    --inverse-ink-muted: #525252;
+
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: var(--surface-1);
+    --card-foreground: var(--ink);
+    --popover: var(--surface-1);
+    --popover-foreground: var(--ink);
+    --secondary: var(--surface-2);
+    --secondary-foreground: var(--ink);
+    --muted: var(--surface-2);
+    --muted-foreground: var(--ink-muted);
+    --border: var(--hairline);
+    --input: var(--surface-1);
+    --ring: var(--primary);
 }
 
 @theme inline {
-    /* Font variables set at runtime by next/font in layout.tsx */
-    --font-sans: var(--font-sans);
-    --font-mono: var(--font-mono);
+    --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
 
-    /* Map semantic tokens to Tailwind v4 color utilities */
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-pressed: var(--primary-pressed);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
+    --color-ink-subtle: var(--ink-subtle);
+    --color-canvas: var(--canvas);
+    --color-surface-1: var(--surface-1);
+    --color-surface-2: var(--surface-2);
+    --color-hairline: var(--hairline);
+    --color-hairline-strong: var(--hairline-strong);
+    --color-inverse-ink: var(--inverse-ink);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-error: var(--error);
+    --color-info: var(--info);
+    --color-simulated: var(--simulated);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
     --color-card-foreground: var(--card-foreground);
     --color-popover: var(--popover);
     --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-muted: var(--muted);
@@ -76,54 +128,152 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
-    /* Radius scale derived from --radius */
-    --radius-sm: calc(var(--radius) - 4px);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
+    --radius-none: 0px;
+    --radius-sm: 4px;
+    --radius-lg: 8px;
 }
 
 @layer base {
+    html, body { max-width: 100%; overflow-x: hidden; }
     * {
-        @apply border-border outline-ring/50;
-    }
-    body {
-        @apply bg-background text-foreground antialiased;
+        @apply border-hairline;
+        box-sizing: border-box;
     }
     html {
-        @apply font-sans;
+        font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    body {
+        @apply bg-background text-foreground;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 1.5;
+        letter-spacing: 0.16px;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        margin: 0;
+        color: var(--ink);
+        letter-spacing: 0;
+    }
+    h1, h2 { font-weight: 300; }
+    h3, h4, h5, h6 { font-weight: 400; }
+    button, a, input, select, textarea {
+        min-height: 44px;
+    }
+    button, [role="button"] {
+        cursor: pointer;
+    }
+    button:disabled, [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+    :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
     }
 }
 
 @layer utilities {
-    .font-mono {
-        font-family: var(--font-mono);
+    .text-success {
+        color: #166534;
+    }
+    .text-error {
+        color: #b42318;
+    }
+    .text-warning {
+        color: #805d00;
+    }
+    .dark .text-primary {
+        color: #5eead4;
+    }
+    .dark .text-success {
+        color: #4ade80;
+    }
+    .dark .text-error {
+        color: #ffb3b8;
+    }
+    .dark .text-warning {
+        color: #f1c21b;
+    }
+    .carbon-display-xl {
+        font-size: clamp(42px, 5vw, 76px);
+        font-weight: 300;
+        line-height: 1.17;
+        letter-spacing: -0.5px;
+    }
+    .carbon-display-lg {
+        font-size: clamp(40px, 4vw, 60px);
+        font-weight: 300;
+        line-height: 1.17;
+        letter-spacing: -0.4px;
+    }
+    .carbon-display-md {
+        font-size: clamp(32px, 3vw, 42px);
+        font-weight: 300;
+        line-height: 1.20;
+    }
+    .carbon-headline {
+        font-size: 32px;
+        font-weight: 400;
+        line-height: 1.25;
+    }
+    .carbon-card-title {
+        font-size: 24px;
+        font-weight: 400;
+        line-height: 1.33;
+    }
+    .carbon-body-lg {
+        font-size: 18px;
+        font-weight: 400;
+        line-height: 1.50;
+    }
+    .carbon-body {
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 1.50;
+        letter-spacing: 0.16px;
+    }
+    .carbon-body-sm {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.29;
+        letter-spacing: 0.16px;
+    }
+    .carbon-caption {
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.33;
+        letter-spacing: 0.32px;
+    }
+    .carbon-card {
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--card-foreground);
+    }
+    .carbon-card-elevated {
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--surface-1);
+        color: var(--ink);
+    }
+    .carbon-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .carbon-focus-bottom {
+        border-bottom: 2px solid var(--primary);
+    }
+    .carbon-error-bottom {
+        border-bottom: 2px solid var(--error);
     }
 
-    /* Status pills - used identically across maps, tables, badges, alerts */
-    .status-pill {
-        @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @media (max-width: 1056px) {
+        .carbon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .status-success { @apply bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400; }
-    .status-warning { @apply bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400; }
-    .status-danger { @apply bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400; }
-    .status-info { @apply bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400; }
-    .status-neutral { @apply bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400; }
-
-    /* Data numerals */
-    .data-num {
-        @apply font-mono text-sm tabular-nums;
+    @media (max-width: 672px) {
+        .carbon-grid { grid-template-columns: 1fr; }
     }
-
-    /* Card base */
-    .card-base {
-        @apply bg-card border border-border rounded-md shadow-sm;
-    }
-
-    /* Sidebar / topbar dims per spec */
-    .sidebar-width { width: 248px; }
-    .topbar-height { height: 56px; }
-
-    /* Mobile PHC shell */
-    .phc-shell { @apply max-w-[390px] mx-auto; }
 }

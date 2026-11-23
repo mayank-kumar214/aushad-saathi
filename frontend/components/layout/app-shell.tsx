@@ -2,17 +2,16 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   LayoutDashboard, Package, AlertTriangle, Truck, Brain, Mic, Users,
-  Map, Settings, Bell, ChevronLeft, LogOut, Menu, BarChart2,
-  Activity, FileText, Database, Network, Shield
+  Map, Settings, Bell, LogOut, Menu,
+  Activity, Database, Network, Shield
 } from "lucide-react"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["*"] },
@@ -31,6 +30,8 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const { resolvedTheme, setTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = React.useState(false)
   const [scope, setScope] = React.useState("national")
   // Read the stored user client-side only (localStorage is unavailable during SSR/prerender)
@@ -38,21 +39,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem("user")
-      if (raw) setCurrentUser(JSON.parse(raw))
+      if (raw) {
+        const user = JSON.parse(raw)
+        setCurrentUser(user)
+        if (user?.access_scope === "phc") setScope(user.facility_name || "Facility")
+        else if (user?.access_scope === "district") setScope(user.district_name || "District")
+        else if (user?.access_scope === "state") setScope(user.state_code || "State")
+        else setScope("National")
+      }
     } catch {
       /* ignore malformed stored user */
     }
-  }, [])
-
-  // Theme initialization (replaces inline <script> which doesn't work in client components)
-  React.useEffect(() => {
-    try {
-      const theme = localStorage.getItem('theme')
-      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      if (theme === 'dark' || (!theme && systemDark)) {
-        document.documentElement.classList.add('dark')
-      }
-    } catch {}
   }, [])
 
   const filteredNav = NAV_ITEMS.filter(item =>
@@ -64,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile sidebar overlay */}
       <div
         className={cn(
-          "fixed inset-0 z-40 bg-black/50 lg:hidden transition-opacity",
+          "fixed inset-0 z-40 bg-ink/50 lg:hidden transition-opacity",
           sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
         onClick={() => setSidebarOpen(false)}
@@ -74,18 +71,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-screen w-[248px] bg-card border-r border-border transition-transform lg:translate-x-0",
+          "fixed top-0 left-0 z-50 h-screen w-[248px] border-r border-hairline bg-canvas text-ink transition-transform lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
           {/* Logo */}
-          <div className="flex h-16 items-center gap-2 border-b border-border px-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+          <div className="flex h-12 items-center gap-2 border-b border-hairline px-4">
+            <div className="flex h-8 w-8 items-center justify-center rounded-none bg-primary">
               <Package className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-sm font-semibold text-foreground">Aushadhi Setu</span>
+            <span className="text-sm font-semibold text-foreground">Aushad Saathi</span>
           </div>
 
           {/* Navigation */}
@@ -97,10 +94,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                    "flex min-h-12 items-center gap-3 border-l-2 border-transparent px-4 py-3 text-[14px] font-normal transition-colors",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "text-ink-muted hover:bg-surface-1 hover:text-ink"
                   )}
                   onClick={() => setSidebarOpen(false)}
                 >
@@ -112,14 +109,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* User info */}
-          <div className="border-t border-border p-3">
+          <div className="border-t border-hairline p-3">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary">
                 <Shield className="h-4 w-4 text-primary-foreground" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{currentUser?.full_name || "User"}</p>
-                <p className="text-xs text-muted-foreground capitalize">{currentUser?.role_slug?.replace("_", " ") || "role"}</p>
+                <p className="truncate text-sm font-semibold">{currentUser?.full_name || "User"}</p>
+                <p className="text-xs text-ink-muted capitalize">{currentUser?.role_slug?.replace("_", " ") || "role"}</p>
               </div>
             </div>
           </div>
@@ -129,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content area */}
       <div className="lg:pl-[248px]">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 h-[56px] bg-background/80 backdrop-blur-sm border-b border-border">
+        <header className="sticky top-0 z-30 h-12 border-b border-hairline bg-canvas">
           <div className="flex h-full items-center gap-4 px-4">
             {/* Mobile menu button */}
             <Button
@@ -149,10 +146,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <SelectValue placeholder="Select scope" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="national">National</SelectItem>
-                <SelectItem value="state">State</SelectItem>
-                <SelectItem value="district">District</SelectItem>
-                <SelectItem value="phc">PHC</SelectItem>
+                {currentUser?.access_scope === "national" && <SelectItem value="National">National</SelectItem>}
+                {currentUser?.access_scope === "state" && <SelectItem value={currentUser.state_code || "State"}>{currentUser.state_code || "State"}</SelectItem>}
+                {currentUser?.access_scope === "district" && <SelectItem value={currentUser.district_name || "District"}>{currentUser.district_name || "District"}</SelectItem>}
+                {(currentUser?.access_scope === "phc" || currentUser?.access_scope === "asha") && (
+                  <SelectItem value={currentUser.facility_name || "Facility"}>{currentUser.facility_name || "Facility"}</SelectItem>
+                )}
               </SelectContent>
               </Select>
             </div>
@@ -162,40 +161,55 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <input
                 type="search"
                 placeholder="Search facilities, medicines, alerts..."
-                className="w-full h-9 pl-10 pr-4 rounded-md border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className="h-12 w-full rounded-none border-0 border-b border-hairline-strong bg-surface-1 pl-10 pr-4 text-[16px] placeholder:text-ink-subtle focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
               />
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
             </div>
 
             {/* Right side actions */}
             <div className="flex items-center gap-2">
               {/* System status */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 text-xs font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+              <div className="flex items-center gap-1.5 rounded-[2px] bg-surface-1 px-2.5 py-1 text-xs text-ink">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <span>System OK</span>
               </div>
 
               {/* Notifications */}
-              <Link href="/notifications" aria-label="Notifications">
-                <Button variant="ghost" size="icon" className="relative">
+              <Button asChild variant="ghost" size="icon" className="relative">
+                <Link href="/notifications" aria-label="Notifications">
                   <Bell className="h-5 w-5" />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />
-                </Button>
-              </Link>
+                  <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-destructive" />
+                </Link>
+              </Button>
 
               {/* Theme toggle */}
-              <Button variant="ghost" size="icon" id="theme-toggle">
+              <Button
+                variant="ghost"
+                size="icon"
+                id="theme-toggle"
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                aria-label="Toggle theme"
+              >
                 <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                 <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
               </Button>
 
               {/* User menu */}
-              <div className="flex items-center gap-2 pl-2 border-l border-border">
+              <div className="flex items-center gap-2 pl-2 border-l border-hairline">
                 <div className="hidden sm:block text-right">
-                  <p className="text-xs font-medium truncate max-w-[120px]">{currentUser?.full_name || "User"}</p>
-                  <p className="text-[11px] text-muted-foreground capitalize">{currentUser?.role_slug?.replace("_", " ") || "role"}</p>
+                  <p className="max-w-[120px] truncate text-xs font-semibold">{currentUser?.full_name || "User"}</p>
+                  <p className="text-[11px] text-ink-muted capitalize">{currentUser?.role_slug?.replace("_", " ") || "role"}</p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => { /* logout */ }}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    localStorage.removeItem("access_token")
+                    localStorage.removeItem("user")
+                    router.replace("/login")
+                  }}
+                  aria-label="Log out"
+                >
                   <LogOut className="h-5 w-5" />
                 </Button>
               </div>
@@ -204,7 +218,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main content */}
-        <main className="p-4 md:p-6" role="main">
+        <main className="min-h-[calc(100vh-48px)] bg-canvas px-4 py-8 md:px-6 md:py-12" role="main">
           {children}
         </main>
       </div>

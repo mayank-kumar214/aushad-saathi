@@ -1,4 +1,4 @@
-"""Alembic migration environment for the Aushadhi Setu backend.
+"""Alembic migration environment for the Aushad Saathi backend.
 
 Wires the migration engine to the shared SQLAlchemy metadata (so autogenerate
 sees every table without manual enumeration) and resolves the DB URL from

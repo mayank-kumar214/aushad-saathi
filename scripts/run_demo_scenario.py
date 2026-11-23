@@ -623,7 +623,7 @@ def run_demo_scenario(force: bool = False) -> dict:
                         ),
                     }
 
-        logger.info("🏥 Starting Aushadhi Setu demo scenario — Nagpur dengue outbreak")
+        logger.info("🏥 Starting Aushad Saathi demo scenario — Nagpur dengue outbreak")
         logger.info("=" * 70)
 
         # 1. Seed 12-month history

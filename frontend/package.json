@@ -1,5 +1,5 @@
 {
-  "name": "Aushadhi Setu",
+  "name": "Aushad Saathi",
   "version": "0.0.1",
   "type": "module",
   "private": true,
@@ -52,7 +52,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
+    "eslint": "^9.39.1",
     "eslint-config-next": "16.3.4",
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",

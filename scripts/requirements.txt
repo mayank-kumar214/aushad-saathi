@@ -1,4 +1,4 @@
-# Aushadhi Setu — data ingestion, simulation & presentation scripts
+# Aushad Saathi — data ingestion, simulation & presentation scripts
 requests>=2.31,<3.0
 pandas>=2.2,<3.0
 numpy>=1.26,<3.0

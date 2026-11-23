@@ -14,7 +14,7 @@ from typing import Any
 
 from backend.app.integrations.redis import redis_client
 
-_channel = "aushadhi:events"
+_channel = "aushad-saathi:events"
 logger = logging.getLogger(__name__)
 
 

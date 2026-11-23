@@ -5,152 +5,74 @@ import { useQuery } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Pill, Search } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Search, Pill } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
-
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+async function fetchJson<T>(url: string): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
-    ...options,
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
-  }
-  return res.json()
+  const response = await fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+  return response.json()
 }
-
-const CRITICALITY_OPTIONS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
-const CATEGORY_OPTIONS = ["Antimalarial", "Antimicrobial", "Analgesic", "ORS", "Vitamin", "Antipyretic", "Antibiotic", "Antidiarrheal"]
 
 export default function MedicinesPage() {
   const [search, setSearch] = React.useState("")
   const [category, setCategory] = React.useState("")
   const [criticality, setCriticality] = React.useState("")
-
-  const { data: medicines, isLoading } = useQuery({
+  const medicinesQuery = useQuery({
     queryKey: ["medicines"],
-    queryFn: () => fetchJson<{ data: any[]; total: number }>("/medicines")
-      .then(r => r ?? { data: [], total: 0 }),
+    queryFn: () => fetchJson<{ data: any[] }>("/medicines").then((result) => result ?? { data: [] }),
   })
-
-  const filtered = React.useMemo(() => {
-    const list = medicines?.data ?? []
-    const q = search.trim().toLowerCase()
-    return list.filter(m =>
-      (!category || m.category === category) &&
-      (!criticality || m.criticality === criticality) &&
-      (!q || m.name.toLowerCase().includes(q) || m.medicine_code.toLowerCase().includes(q))
-    )
-  }, [medicines, search, category, criticality])
-
-  const criticalityColor = (c: string) => ({
-    CRITICAL: "destructive",
-    HIGH: "warning",
-    MEDIUM: "info",
-    LOW: "success",
-  }[c] || "secondary")
+  const medicines = medicinesQuery.data?.data ?? []
+  const filtered = medicines.filter((medicine) =>
+    (!category || medicine.category === category) &&
+    (!criticality || medicine.criticality === criticality) &&
+    (!search.trim() || `${medicine.name} ${medicine.medicine_code}`.toLowerCase().includes(search.trim().toLowerCase()))
+  )
+  const categories = Array.from(new Set(medicines.map((medicine: any) => medicine.category).filter(Boolean))).sort()
 
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold">Medicines</h1>
-            <p className="text-sm text-muted-foreground">National Essential Medicines List formulary</p>
-          </div>
-          <Badge variant="secondary">{filtered.length} of {medicines?.data?.length || 0}</Badge>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h1 className="carbon-display-md text-[32px]">Medicines</h1><p className="text-[14px] text-ink-muted">National Essential Medicines formulary</p></div>
+          <div className="flex items-center gap-2"><SourceBadge source="OFFICIAL" /><Badge variant="secondary">{filtered.length} of {medicines.length}</Badge></div>
         </div>
-
-        {/* Filters */}
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search name or code..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
-              </div>
-              <div className="space-y-2 w-full sm:w-52">
-                <Label htmlFor="category_filter">Category</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue placeholder="All categories" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All categories</SelectItem>
-                    {CATEGORY_OPTIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2 w-full sm:w-48">
-                <Label htmlFor="criticality_filter">Criticality</Label>
-                <Select value={criticality} onValueChange={setCriticality}>
-                  <SelectTrigger><SelectValue placeholder="All" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All</SelectItem>
-                    {CRITICALITY_OPTIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+          <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row">
+            <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" /><Input className="pl-10" placeholder="Search name or code" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+            <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full sm:w-52"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent><SelectItem value="">All categories</SelectItem>{categories.map((value: any) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
+            <Select value={criticality} onValueChange={setCriticality}><SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All criticality" /></SelectTrigger><SelectContent><SelectItem value="">All criticality</SelectItem>{["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
           </CardContent>
         </Card>
-
-        {/* Table */}
         <Card>
+          <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Medicine formulary</CardTitle><SourceBadge source="OFFICIAL" /></CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-            ) : filtered.length > 0 ? (
-              <div className="overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Medicine</TableHead>
-                      <TableHead>Category</TableHead>
-                      <TableHead>Criticality</TableHead>
-                      <TableHead>Unit</TableHead>
-                      <TableHead className="text-right">Reorder Threshold</TableHead>
-                      <TableHead className="text-right">NLEM</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((m: any, i: number) => (
-                      <TableRow key={m.id} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Pill className="h-4 w-4 text-muted-foreground" />
-                            <div>
-                              <p className="font-medium">{m.name}</p>
-                              <p className="text-xs font-mono text-muted-foreground">{m.medicine_code}</p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm">{m.category}</TableCell>
-                        <TableCell>
-                          <Badge variant={criticalityColor(m.criticality) as any}>{m.criticality}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm font-mono">{m.unit}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{m.reorder_threshold}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{m.nlem_year ?? "—"}</TableCell>
-                        <TableCell>
-                          <Badge variant={m.is_active ? "success" : "secondary"}>
-                            {m.is_active ? "Active" : "Inactive"}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">No medicines match the current filters</div>
-            )}
+            {medicinesQuery.isLoading ? <div className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> :
+              medicinesQuery.isError ? <EmptyState title="Could not load medicines" description="The medicine service returned an error." /> :
+              filtered.length > 0 ? (
+                <div className="divide-y divide-hairline border-y border-hairline">
+                  {filtered.map((medicine: any) => (
+                    <div key={medicine.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 gap-3">
+                        <Pill className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                        <div><p className="text-[16px] font-semibold">{medicine.name}</p><p className="text-[12px] text-ink-muted">{medicine.medicine_code} · {medicine.category} · {medicine.unit}</p></div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={medicine.criticality === "CRITICAL" ? "destructive" : medicine.criticality === "HIGH" ? "warning" : medicine.criticality === "MEDIUM" ? "info" : "success"}>{medicine.criticality}</Badge>
+                        <Badge variant="outline">Reorder {medicine.reorder_threshold}</Badge>
+                        <Badge variant={medicine.is_active ? "success" : "secondary"}>{medicine.is_active ? "Active" : "Inactive"}</Badge>
+                        {medicine.nlem_year && <span className="text-[12px] text-ink-muted">NLEM {medicine.nlem_year}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : <EmptyState title="No medicines match" description="Clear or change the current filters." />}
           </CardContent>
         </Card>
       </div>

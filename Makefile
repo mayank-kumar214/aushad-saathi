@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────
-# Aushadhi Setu — Makefile (GNU make 3.82+; works in Git Bash / MinGW / WSL)
+# Aushad Saathi — Makefile (GNU make 3.82+; works in Git Bash / MinGW / WSL)
 #
 # The two quick starts:
 #   make setup         → create .env, install deps, create/seed the database
@@ -18,7 +18,7 @@ RESET:= \033[0m
 .PHONY: help venv install db-check migrate seed seed-force reset rebuild backend ai-engine voice-engine frontend demo demo-reset fetch-data frontend-build typecheck lint clean setup demo-scenario voices
 
 help: ## Show this help
-	@echo "Aushadhi Setu targets:"
+	@echo "Aushad Saathi targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  ${BOLD}%-16s${RESET} %s\n", $$1, $$2}'
 
 # ── Environment ─────────────────────────────────────────

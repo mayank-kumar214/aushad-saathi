@@ -1,8 +1,8 @@
-# 🩺💊 Aushadhi Setu — Medicine Bridge
+# 🩺💊 Aushad Saathi — Medicine Bridge
 
 > **Predictive intelligence and redistribution for India's public-health drug supply chain.**
 
-Aushadhi Setu ("medicine bridge") gives district officers, state programme managers, and national policymakers the tools to **detect medicine shortages before they happen**, **rebalance surplus stock** between facilities, and take stock reports **by voice** in Hindi / Marathi / English.
+Aushad Saathi ("medicine bridge") gives district officers, state programme managers, and national policymakers the tools to **detect medicine shortages before they happen**, **rebalance surplus stock** between facilities, and take stock reports **by voice** in Hindi / Marathi / English.
 
 ---
 
@@ -113,7 +113,7 @@ You need accounts on these **free-tier** services (no credit card required):
 
 ```bash
 git clone <repo-url>
-cd Aushadhi-Setu-master
+cd Aushad-Saathi
 ```
 
 ### Step 2: Create a Python virtual environment
@@ -320,8 +320,8 @@ Once all services are up, check these URLs in your browser:
 
 | URL | Expected Response |
 |-----|-------------------|
-| [http://localhost:3000](http://localhost:3000) | The Aushadhi Setu homepage |
-| [http://localhost:8000](http://localhost:8000) | `{"service": "Aushadhi Setu backend", ...}` |
+| [http://localhost:3000](http://localhost:3000) | The Aushad Saathi homepage |
+| [http://localhost:8000](http://localhost:8000) | `{"service": "Aushad Saathi backend", ...}` |
 | [http://localhost:8000/docs](http://localhost:8000/docs) | Interactive Swagger API documentation |
 | [http://localhost:8000/api/v1/system/health](http://localhost:8000/api/v1/system/health) | `{"status": "ok", "database": "up", "redis": "up"}` |
 | [http://localhost:8001/health](http://localhost:8001/health) | `{"status": "ok", "service": "ai-engine"}` |
@@ -385,7 +385,7 @@ After seeding, 6 demo accounts are available at [http://localhost:3000/login](ht
 ## 📁 Project Structure
 
 ```
-Aushadhi-Setu-master/
+Aushad-Saathi/
 │
 ├── frontend/              # Next.js 16 SPA (16 routes)
 │   ├── app/               #   Pages: dashboard, inventory, map, voice, etc.
@@ -514,7 +514,7 @@ Use Git Bash instead of PowerShell, or follow the manual commands provided in ea
 
 ```bash
 # 1. Clone & enter
-git clone <repo-url> && cd Aushadhi-Setu-master
+git clone <repo-url> && cd Aushad-Saathi
 
 # 2. Install everything
 make install           # or follow manual steps above

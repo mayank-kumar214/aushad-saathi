@@ -1,16 +1,16 @@
-# Aushadhi Setu — Medicine Bridge 🩺💊
+# Aushad Saathi — Medicine Bridge 🩺💊
 
 > Predictive intelligence and redistribution for India's public-health drug
 > supply chain.
 
-👉 **Looking for quick startup instructions? See [QUICKSTART.md](file:///d:/Desktop/Aushadhi-Setu-master/QUICKSTART.md).**
+👉 **Looking for quick startup instructions? See [QUICKSTART.md](file:///d:/Desktop/Aushad-Saathi/QUICKSTART.md).**
 
 India has ~200,000 public health facilities — PHCs, CHCs, drug warehouses — that
 serve 1.4 billion people. Medicines expire in one facility while the facility
 30 km away has a critical stockout. There is no predictive intelligence, no
 automated redistribution, and ASHA workers still report stock levels on paper.
 
-**Aushadhi Setu** ("medicine bridge") sits above existing systems such as
+**Aushad Saathi** ("medicine bridge") sits above existing systems such as
 e-Aushadhi / DVDMS and gives district officers, state programme managers, and
 national policymakers the tools to **detect shortages before they happen**,
 understand why demand is changing, **rebalance surplus stock** between facilities,
@@ -24,7 +24,7 @@ statistical models (StatsForecast, scikit-learn, OR-Tools). No mock dashboards.
 
 ## Why this exists
 
-| Problem | Aushadhi Setu's answer |
+| Problem | Aushad Saathi's answer |
 | ------- | ---------------------- |
 | 20–40% stockout rate at PHCs across India | 30/60/90-day demand forecasting (StatsForecast) flags shortages before they happen |
 | Medicines expire while nearby facilities run out | OR-Tools redistribution planner proposes inter-facility transfers to balance stock |
@@ -198,7 +198,7 @@ make demo-scenario --force   # wipe + rebuild in one step
 ## Project structure
 
 ```
-aushadhi-setu/
+aushad-saathi/
 ├── frontend/                 Next.js 16 SPA — 16 routes
 │   ├── app/
 │   │   ├── login/            Role selection (Pharmacist → National)
@@ -290,7 +290,7 @@ aushadhi-setu/
 
 ```bash
 # 1. Clone and enter the repo
-git clone <repo-url> && cd aushadhi-setu
+git clone <repo-url> && cd aushad-saathi
 
 # 2. Create the shared venv + install everything
 make install

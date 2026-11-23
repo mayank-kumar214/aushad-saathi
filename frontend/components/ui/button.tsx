@@ -12,25 +12,27 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", asChild = false, ...props }, ref) => {
+  ({ className, variant = "default", size = "default", asChild = false, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
         className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-none text-[14px] font-normal tracking-[0.16px] transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
           {
-            "bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2": variant === "default",
-            "bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2": variant === "destructive",
-            "border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2": variant === "outline",
-            "bg-secondary text-secondary-foreground hover:bg-secondary/80 h-10 px-4 py-2": variant === "secondary",
-            "hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2": variant === "ghost",
-            "text-primary underline-offset-4 hover:underline h-10 px-4 py-2": variant === "link",
-            "h-10 w-10 p-0": size === "icon",
-            "h-9 rounded-md px-3 text-xs": size === "sm",
-            "h-11 rounded-md px-8 text-base": size === "lg",
-          }
+            "bg-primary px-4 py-3 text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed": variant === "default",
+            "bg-error px-4 py-3 text-white": variant === "destructive",
+            "border border-primary bg-canvas px-4 py-3 text-primary": variant === "outline",
+            "border border-transparent bg-ink px-4 py-3 text-inverse-ink": variant === "secondary",
+            "px-4 py-3 text-primary hover:bg-surface-1": variant === "ghost",
+            "h-auto min-h-11 rounded-none px-0 py-2 text-primary underline-offset-4 hover:underline": variant === "link",
+            "h-12 w-12 p-0": size === "icon",
+            "h-12 px-3": size === "sm",
+            "min-h-12 px-6 py-3": size === "lg",
+          },
+          className
         )}
         ref={ref}
+        {...(!asChild ? { type: type ?? "button" } : {})}
         {...props}
       />
     )

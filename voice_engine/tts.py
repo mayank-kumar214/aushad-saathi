@@ -11,7 +11,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-_TTS_DIR = Path(tempfile.gettempdir()) / "aushadhi_tts"
+_TTS_DIR = Path(tempfile.gettempdir()) / "aushad_saathi_tts"
 _TTS_DIR.mkdir(parents=True, exist_ok=True)
 
 

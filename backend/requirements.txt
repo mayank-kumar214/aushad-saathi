@@ -1,5 +1,5 @@
 # =============================================================================
-# Aushadhi Setu — Project Requirements
+# Aushad Saathi — Project Requirements
 # Backend API, AI Engine, Voice Engine, and CLI Scripts
 # =============================================================================
 

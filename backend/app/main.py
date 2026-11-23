@@ -1,4 +1,4 @@
-"""Aushadhi Setu backend — FastAPI application factory.
+"""Aushad Saathi backend — FastAPI application factory.
 
 Phase 3-4 deliverable: HTTP API + real-time WS layer. The Redis subscriber
 starts in the lifespan so event fan-out is live as soon as the process boots.
@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
         app.state.ws_task = manager.loop_run()
     except Exception:  # noqa: BLE001
         logger.warning("could not arm ws subscriber at startup; will retry in background")
-    logger.info("Aushadhi Setu backend online (demo_mode=%s)", settings.demo_mode)
+    logger.info("Aushad Saathi backend online (demo_mode=%s)", settings.demo_mode)
     yield
     if app.state.ws_task:
         try:
@@ -58,7 +58,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Aushadhi Setu",
+    title="Aushad Saathi",
     description="Predictive intelligence & redistribution for India's public health drug supply chain.",
     version="0.1.0",
     lifespan=lifespan,
@@ -88,4 +88,4 @@ app.include_router(ws.router)  # /ws (no version prefix)
 
 @app.get("/")
 def root():
-    return {"service": "Aushadhi Setu backend", "docs": "/docs", "health": "/api/v1/system/health"}
+    return {"service": "Aushad Saathi backend", "docs": "/docs", "health": "/api/v1/system/health"}

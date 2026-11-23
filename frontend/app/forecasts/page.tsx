@@ -1,299 +1,219 @@
 "use client"
 
 import * as React from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { EmptyState } from "@/components/ui/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { Brain, Plus, Search, Filter, TrendingUp, Download, Calendar, BarChart2 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
+  const response = await fetch(`${API_BASE}${url}`, {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
     ...options,
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ detail: "Request failed" }))
+    throw new Error(error.detail || `Request failed: ${response.status}`)
   }
-  return res.json()
+  return response.json()
 }
 
 export default function ForecastsPage() {
   const queryClient = useQueryClient()
-  const [runFilter, setRunFilter] = React.useState("")
-  const [page, setPage] = React.useState(1)
+  const [selectedRun, setSelectedRun] = React.useState("")
+  const [horizon, setHorizon] = React.useState("14")
   const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [horizonDays, setHorizonDays] = React.useState("14")
+  const [runError, setRunError] = React.useState("")
 
-  const { data: runs, isLoading: runsLoading } = useQuery({
+  const runsQuery = useQuery({
     queryKey: ["forecast-runs"],
-    queryFn: () => fetchJson<any[]>("/forecasts/runs"),
+    queryFn: () => fetchJson<{ data: any[] }>("/forecasts/runs").then((result) => result.data ?? []),
+  })
+  const predictionsQuery = useQuery({
+    queryKey: ["forecast-predictions", selectedRun],
+    enabled: Boolean(selectedRun),
+    queryFn: () => fetchJson<{ data: any[]; total: number }>(`/forecasts/runs/${selectedRun}/predictions?limit=500`)
+      .then((result) => result ?? { data: [], total: 0 }),
+  })
+  const balancesQuery = useQuery({
+    queryKey: ["forecast-balance-context"],
+    queryFn: () => fetchJson<{ data: any[] }>("/inventory/balances?limit=500").then((result) => result.data ?? []),
   })
 
-  const { data: predictions, isLoading } = useQuery({
-    queryKey: ["forecast-predictions", runFilter, page],
-    queryFn: () => runFilter
-      ? fetchJson<{ data: any[]; total: number }>(
-          `/forecasts/runs/${runFilter}/predictions?page=${page}&limit=50`
-        ).then(r => r ?? { data: [], total: 0 })
-      : { data: [], total: 0 },
-    enabled: !!runFilter,
-  })
+  React.useEffect(() => {
+    if (!selectedRun && runsQuery.data?.length) setSelectedRun(String(runsQuery.data[0].id))
+  }, [runsQuery.data, selectedRun])
 
   const runMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/forecasts/runs", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["forecast-runs"] })
+    onSuccess: (result: any) => {
+      setRunError("")
       setDialogOpen(false)
+      queryClient.invalidateQueries({ queryKey: ["forecast-runs"] })
+      const run = result.data ?? result
+      if (run?.id) setSelectedRun(String(run.id))
     },
+    onError: (error: Error) => setRunError(error.message),
   })
 
-  const handleRun = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    runMutation.mutate({
-      horizon_days: parseInt(horizonDays || "14", 10),
-    })
-  }
+  const runs = runsQuery.data ?? []
+  const predictions = predictionsQuery.data?.data ?? []
+  const riskRows = [...predictions].sort((a, b) => (b.stockout_risk || 0) - (a.stockout_risk || 0))
+  const chartRows = [...predictions]
+    .sort((a, b) => String(a.forecast_date).localeCompare(String(b.forecast_date)))
+    .slice(-30)
+    .map((row) => ({
+      date: new Date(row.forecast_date).toLocaleDateString(),
+      q10: row.demand_q10,
+      q50: row.demand_q50,
+      q90: row.demand_q90,
+      range: [row.demand_q10, row.demand_q90],
+    }))
 
-  const riskColor = (r: string) => ({
-    CRITICAL: "status-danger",
-    HIGH: "status-warning",
-    MEDIUM: "status-info",
-    LOW: "status-success",
-  }[r] || "status-neutral")
+  const submitRun = (event: React.FormEvent) => {
+    event.preventDefault()
+    const days = Number(horizon)
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      setRunError("Horizon must be a whole number from 1 to 90.")
+      return
+    }
+    runMutation.mutate({ horizon_days: days })
+  }
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Forecasts</h1>
-            <p className="text-sm text-muted-foreground">Demand forecasting with confidence intervals</p>
+            <h1 className="carbon-display-md text-[32px]">Forecasts</h1>
+            <p className="text-[14px] text-ink-muted">Demand projections and stock-out risk</p>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Run Forecast</Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Run New Forecast</DialogTitle>
-                <DialogDescription>Generate demand forecasts using StatsForecast ensemble (AutoETS, AutoARIMA, SeasonalNaive).</DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleRun} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="horizon_days">Horizon (days)</Label>
-                  <Input
-                    name="horizon_days"
-                    type="number"
-                    value={horizonDays}
-                    onChange={(e) => setHorizonDays(e.target.value)}
-                    min="1"
-                    max="90"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Runs the StatsForecast ensemble across every facility and medicine in your scoped network.
-                </p>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={runMutation.isPending}>{runMutation.isPending ? "Running..." : "Run Forecast"}</Button>
-                </DialogFooter>
+            <DialogTrigger asChild><Button>Run forecast</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Run forecast</DialogTitle><DialogDescription>StatsForecast ensemble for the current scoped network.</DialogDescription></DialogHeader>
+              <form onSubmit={submitRun} className="space-y-4">
+                {runError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{runError}</div>}
+                <div className="space-y-2"><Label htmlFor="horizon">Horizon (days)</Label><Input id="horizon" type="number" min="1" max="90" value={horizon} onChange={(event) => setHorizon(event.target.value)} /></div>
+                <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={runMutation.isPending}>{runMutation.isPending ? "Running..." : "Run forecast"}</Button></DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
         </div>
 
-        {/* Forecast Runs */}
         <Card>
-          <CardHeader>
-            <CardTitle>Forecast Runs</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Stock-out risk</CardTitle>
+            <SourceBadge source="DERIVED" />
           </CardHeader>
           <CardContent>
-            {runsLoading ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">Loading...</div>
-            ) : runs && runs.length > 0 ? (
-              <div className="overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Run ID</TableHead>
-                      <TableHead>Trigger</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Horizon</TableHead>
-                      <TableHead>Series</TableHead>
-                      <TableHead>Completed</TableHead>
-                      <TableHead className="w-40">Created</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {runs.map((run: any, i: number) => (
-                      <TableRow key={run.id} className={cn(i % 2 === 0 && "bg-muted/30", run.id === parseInt(runFilter) && "bg-primary/5")}>
-                        <TableCell className="font-mono text-xs">#{run.id}</TableCell>
-                        <TableCell><Badge variant="secondary">{run.trigger}</Badge></TableCell>
-                        <TableCell>
-                          <Badge variant={
-                            run.status === "COMPLETED" ? "success" :
-                            run.status === "RUNNING" ? "info" : "warning"
-                          }>{run.status}</Badge>
-                        </TableCell>
-                        <TableCell>{run.horizon_days} days</TableCell>
-                        <TableCell>{run.series_completed}/{run.series_considered}</TableCell>
-                        <TableCell className="font-mono">{run.summary_json?.mse ? run.summary_json.mse.toFixed(4) : "—"}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{new Date(run.created_at).toLocaleString()}</TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setRunFilter(run.id.toString())}
-                            className={run.id === parseInt(runFilter) ? "text-primary" : ""}
-                            title="View predictions"
-                          >
-                            <BarChart2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+            {predictionsQuery.isLoading ? (
+              <div className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>
+            ) : predictionsQuery.isError ? (
+              <EmptyState title="Could not load predictions" description="The forecast service returned an error." />
+            ) : riskRows.length ? (
+              <div className="divide-y divide-hairline border-y border-hairline">
+                {riskRows.slice(0, 8).map((row) => (
+                  <div key={`${row.facility_code}-${row.medicine_code}-${row.forecast_date}`} className="flex items-start justify-between gap-3 py-3">
+                    <div>
+                      <p className="text-[14px] font-semibold">{row.facility_code} · {row.medicine_code}</p>
+                      <p className="text-[12px] text-ink-muted">Projected stock-out: {row.projected_stockout_date || "Not projected"}</p>
+                      <p className="text-[12px] text-ink-muted">Forecast date: {new Date(row.forecast_date).toLocaleDateString()}</p>
+                      <p className="text-[12px] text-ink-muted">
+                        Days of cover: {balancesQuery.data?.find((balance: any) =>
+                          balance.facility_code === row.facility_code && balance.medicine_code === row.medicine_code
+                        )?.days_of_cover ?? "No data"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant={row.risk_level === "CRITICAL" ? "destructive" : row.risk_level === "HIGH" ? "warning" : "secondary"}>{row.risk_level}</Badge>
+                      <p className="mt-1 text-[14px] font-semibold tabular-nums">{Math.round((row.stockout_risk || 0) * 100)}% risk</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-muted-foreground">No forecast runs yet. Click "Run Forecast" to start.</div>
+              <EmptyState title="No stock-out risk predictions" description="Run a forecast or select a completed run." />
             )}
           </CardContent>
         </Card>
 
-        {/* Predictions for selected run */}
-        {runFilter && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Forecast runs</CardTitle>
+            <SourceBadge source="DERIVED" />
+          </CardHeader>
+          <CardContent>
+            {runsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : runsQuery.isError ? <EmptyState title="Could not load forecast runs" description="The forecast run service returned an error." /> : runs.length ? (
+              <div className="divide-y divide-hairline border-y border-hairline">
+                {runs.map((run: any) => (
+                  <button key={run.id} type="button" onClick={() => setSelectedRun(String(run.id))} className={`flex min-h-12 w-full items-center justify-between gap-3 px-3 py-3 text-left ${selectedRun === String(run.id) ? "bg-primary/10" : "hover:bg-surface-1"}`}>
+                    <span><span className="block text-[14px] font-semibold">Run #{run.id}</span><span className="block text-[12px] text-ink-muted">{run.horizon_days} days · {run.series_completed}/{run.series_considered} series</span></span>
+                    <Badge variant={run.status === "COMPLETED" ? "success" : run.status === "FAILED" ? "destructive" : "warning"}>{run.status}</Badge>
+                  </button>
+                ))}
+              </div>
+            ) : <EmptyState title="No forecast runs" description="Run a forecast to create the first result." />}
+          </CardContent>
+        </Card>
+
+        {selectedRun && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Predictions for Run #{runFilter}</CardTitle>
-              <Badge variant="info">DERIVED (AI)</Badge>
+              <CardTitle>Prediction range · Run #{selectedRun}</CardTitle>
+              <SourceBadge source="DERIVED" />
             </CardHeader>
             <CardContent>
-              {isLoading ? (
-                <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-              ) : predictions && predictions.data.length > 0 ? (
+              {predictionsQuery.isLoading ? <Skeleton className="h-72 w-full" /> : predictions.length ? (
                 <>
-                  <div className="overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Facility</TableHead>
-                          <TableHead>Medicine</TableHead>
-                          <TableHead>Forecast Date</TableHead>
-                          <TableHead className="text-right">q10</TableHead>
-                          <TableHead className="text-right">q50 (median)</TableHead>
-                          <TableHead className="text-right">q90</TableHead>
-                          <TableHead>Stockout Risk</TableHead>
-                          <TableHead>Risk Level</TableHead>
-                          <TableHead>Projected Stockout</TableHead>
-                          <TableHead>Model</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {predictions.data.map((p: any, i: number) => (
-                          <TableRow key={`${p.facility_id}-${p.medicine_id}-${p.forecast_date}`} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                            <TableCell className="font-medium">{p.facility_code}</TableCell>
-                            <TableCell>{p.medicine_code}</TableCell>
-                            <TableCell>{new Date(p.forecast_date).toLocaleDateString()}</TableCell>
-                            <TableCell className="text-right font-mono tabular-nums">{p.demand_q10}</TableCell>
-                            <TableCell className="text-right font-mono tabular-nums font-semibold">{p.demand_q50}</TableCell>
-                            <TableCell className="text-right font-mono tabular-nums">{p.demand_q90}</TableCell>
-                            <TableCell className="font-mono tabular-nums">{(p.stockout_risk * 100).toFixed(1)}%</TableCell>
-                            <TableCell>
-                              <Badge variant={riskColor(p.risk_level) as any} className="capitalize">{p.risk_level.toLowerCase()}</Badge>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">{p.projected_stockout_date || "—"}</TableCell>
-                            <TableCell className="text-xs text-muted-foreground">{p.source_model}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                  <div className="h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={chartRows} margin={{ top: 8, right: 8, bottom: 8, left: -16 }}>
+                        <CartesianGrid stroke="var(--hairline)" strokeDasharray="3 3" />
+                        <XAxis dataKey="date" tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                        <YAxis tick={{ fill: "var(--ink-muted)", fontSize: 11 }} />
+                        <Tooltip />
+                        <Area type="monotone" dataKey="range" stroke="none" fill="var(--primary)" fillOpacity={0.12} name="q10–q90 range" />
+                        <Line type="monotone" dataKey="q50" stroke="var(--primary)" strokeWidth={2} dot={false} name="q50 median" />
+                      </ComposedChart>
+                    </ResponsiveContainer>
                   </div>
-                  {/* Pagination */}
-                  <div className="flex items-center justify-between mt-4">
-                    <p className="text-sm text-muted-foreground">
-                      Showing {((page - 1) * 50) + 1} to {Math.min(page * 50, predictions.total)} of {predictions.total}
-                    </p>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
-                      <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page * 50 >= predictions.total}>Next</Button>
-                    </div>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[760px] text-[12px]">
+                      <thead><tr className="border-b border-hairline text-left text-ink-muted"><th className="p-3">Facility</th><th className="p-3">Medicine</th><th className="p-3">Date</th><th className="p-3">q10</th><th className="p-3">q50</th><th className="p-3">q90</th><th className="p-3">Risk</th><th className="p-3">Projected stock-out</th><th className="p-3">Source</th></tr></thead>
+                      <tbody>{predictions.map((row: any) => (
+                        <tr key={`${row.facility_id}-${row.medicine_id}-${row.forecast_date}`} className="border-b border-hairline">
+                          <td className="p-3 font-semibold">{row.facility_code}</td><td className="p-3">{row.medicine_code}</td><td className="p-3">{new Date(row.forecast_date).toLocaleDateString()}</td><td className="p-3 tabular-nums">{row.demand_q10}</td><td className="p-3 tabular-nums">{row.demand_q50}</td><td className="p-3 tabular-nums">{row.demand_q90}</td><td className="p-3">{Math.round(row.stockout_risk * 100)}% · {row.risk_level}</td><td className="p-3">{row.projected_stockout_date || "—"}</td><td className="p-3"><SourceBadge source="DERIVED" /></td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
                   </div>
                 </>
-              ) : (
-                <div className="text-center py-12 text-muted-foreground">No predictions for this run</div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Risk Summary */}
-        {runFilter && predictions && (
-          <Card className="border-primary/30">
-            <CardHeader>
-              <CardTitle>Risk Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ForecastRiskChart data={predictions.data} />
+              ) : <EmptyState title="No predictions" description="This run produced no prediction rows." />}
             </CardContent>
           </Card>
         )}
       </div>
     </AppShell>
-  )
-}
-
-function ForecastRiskChart({ data }: { data: any[] }) {
-  type FacCounts = { critical: number; high: number; medium: number; low: number }
-  // Aggregate risk by facility
-  const facilityRisk: Record<string, FacCounts> = {}
-  for (const p of data || []) {
-    const row = facilityRisk[p.facility_code] || (facilityRisk[p.facility_code] = { critical: 0, high: 0, medium: 0, low: 0 })
-    const level = String(p.risk_level || "").toLowerCase()
-    if (level === "critical" || level === "high" || level === "medium" || level === "low") {
-      row[level]++
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <h4 className="text-sm font-medium">Stockout Risk by Facility</h4>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Object.entries(facilityRisk).map(([facility, counts]) => (
-          <Card key={facility}>
-            <CardContent className="p-4">
-              <p className="font-medium text-sm">{facility}</p>
-              <div className="flex gap-2 mt-2">
-                <div className="flex-1">
-                  <div className="h-2 bg-destructive/20 rounded overflow-hidden">
-                    <div className="h-full bg-destructive" style={{ width: `${counts.critical / (counts.critical + counts.high + counts.medium + counts.low) * 100}%` }} />
-                  </div>
-                  <p className="text-xs text-destructive mt-1">Critical: {counts.critical}</p>
-                </div>
-                <div className="flex-1">
-                  <div className="h-2 bg-amber-500/20 rounded overflow-hidden">
-                    <div className="h-full bg-amber-500" style={{ width: `${counts.high / (counts.critical + counts.high + counts.medium + counts.low) * 100}%` }} />
-                  </div>
-                  <p className="text-xs text-amber-600 mt-1">High: {counts.high}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
   )
 }

@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Package, ArrowRight } from "lucide-react"
 
 const PILLARS = [
@@ -23,60 +25,62 @@ const PILLARS = [
 
 export default function Page() {
   return (
-    <div className="min-h-svh">
-      {/* Hero */}
-      <section className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-16 md:py-24">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+    <main className="min-h-svh overflow-x-hidden bg-canvas">
+      <section className="border-b border-hairline bg-canvas">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-4 py-16 text-center sm:px-6 sm:py-20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[8px] bg-primary">
             <Package className="h-7 w-7 text-primary-foreground" />
           </div>
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Aushadhi Setu
-            </h1>
-            <p className="mt-2 text-lg text-muted-foreground">
-              Predictive intelligence &amp; redistribution for India&apos;s public
-              health drug supply chain.
+          <div className="w-full max-w-[980px]">
+            <div className="mb-4 flex justify-center gap-2">
+              <Badge variant="info">Demo</Badge>
+              <Badge variant="secondary">Simulated data</Badge>
+            </div>
+            <h1 className="carbon-display-md">Aushad Saathi</h1>
+            <p className="mx-auto mt-4 max-w-[780px] text-[18px] leading-[1.5] text-ink sm:text-[20px]">
+              Predictive intelligence and redistribution for India&apos;s public health drug supply chain.
             </p>
-            <p className="mt-4 text-sm text-muted-foreground">
+            <p className="mx-auto mt-4 max-w-[780px] text-[16px] leading-[1.5] text-ink-muted">
               A proof-of-concept command centre built on the real e-aushadhi
               deployment pattern — a national dashboard, state and district
               command centres, and a voice-first reporting loop for frontline
-              facilities. Demo accounts are pre-seeded for every role.
+              facilities.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row sm:items-center">
             <Button asChild size="lg">
               <Link href="/login">
-                Sign in to the command centre <ArrowRight className="h-4 w-4" />
+                Sign in <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="link">
               <Link href="/api/v1/system/health">Check system health</Link>
             </Button>
           </div>
         </div>
       </section>
 
-      {/* Pillars */}
-      <section className="mx-auto max-w-5xl px-6 py-12">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <section className="bg-surface-1 px-4 py-12 sm:px-6 sm:py-16">
+        <h2 className="text-center text-[14px] font-semibold tracking-[0.1em] text-ink-muted">
           What the platform does
         </h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[1440px] gap-4 md:grid-cols-2">
           {PILLARS.map((p) => (
-            <div key={p.title} className="rounded-lg border border-border bg-card p-5">
-              <h3 className="text-sm font-semibold">{p.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
-            </div>
+            <Card key={p.title} className="bg-canvas">
+              <CardHeader>
+                <CardTitle className="text-[28px] font-normal leading-[1.25]">{p.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-[16px] leading-[1.5] text-ink-muted">{p.body}</p>
+              </CardContent>
+            </Card>
           ))}
         </div>
       </section>
 
-      {/* Footer strip */}
-      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
+      <footer className="border-t border-hairline bg-canvas px-4 py-8 text-center text-[12px] text-ink-muted sm:px-6">
         Hackathon build — live Supabase Postgres, Upstash Redis, GitHub Actions cron for daily forecasting.
       </footer>
-    </div>
+    </main>
   )
 }

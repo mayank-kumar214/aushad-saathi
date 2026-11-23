@@ -1,1 +1,1 @@
-"""Aushadhi Setu AI Engine package."""
+"""Aushad Saathi AI Engine package."""

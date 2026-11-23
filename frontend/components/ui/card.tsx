@@ -3,14 +3,14 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type CardProps = React.HTMLAttributes<HTMLDivElement>
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        "rounded-md border bg-card text-card-foreground shadow-sm",
+        "rounded-[8px] border border-hairline bg-canvas text-ink",
         className
       )}
       {...props}
@@ -45,7 +45,7 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   ({ className, ...props }, ref) => (
     <p
       ref={ref}
-      className={cn("text-xs text-muted-foreground", className)}
+      className={cn("text-xs text-ink-muted", className)}
       {...props}
     />
   )

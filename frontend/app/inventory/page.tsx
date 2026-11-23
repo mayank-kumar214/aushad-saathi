@@ -1,32 +1,33 @@
 "use client"
 
 import * as React from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { Package, Plus, Search, Filter, Download, AlertTriangle, TrendingUp } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Search, Plus, AlertTriangle, Clock } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
+  const response = await fetch(`${API_BASE}${url}`, {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
     ...options,
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ detail: "Request failed" }))
+    throw new Error(err.detail || `Request failed: ${response.status}`)
   }
-  return res.json()
+  return response.json()
 }
 
 export default function InventoryPage() {
@@ -36,7 +37,8 @@ export default function InventoryPage() {
   const [medicineFilter, setMedicineFilter] = React.useState("")
   const [page, setPage] = React.useState(1)
   const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [editItem, setEditItem] = React.useState<any>(null)
+  const [selectedRecord, setSelectedRecord] = React.useState<any>(null)
+  const [formError, setFormError] = React.useState("")
   const [movementForm, setMovementForm] = React.useState({
     facility_code: "",
     medicine_code: "",
@@ -45,323 +47,263 @@ export default function InventoryPage() {
     note: "",
   })
 
-  const { data: balances, isLoading } = useQuery({
+  const balancesQuery = useQuery({
     queryKey: ["balances", search, facilityFilter, medicineFilter, page],
     queryFn: () => fetchJson<{ data: any[]; total: number }>(
-      `/inventory/balances?search=${search}&facility=${facilityFilter}&medicine=${medicineFilter}&page=${page}&limit=20`
-    ).then(r => r ?? { data: [], total: 0 }),
+      `/inventory/balances?search=${encodeURIComponent(search)}&facility=${encodeURIComponent(facilityFilter)}&medicine=${encodeURIComponent(medicineFilter)}&page=${page}&limit=20`
+    ).then((result) => result ?? { data: [], total: 0 }),
   })
-
-  const { data: facilities = [] } = useQuery({
+  const facilitiesQuery = useQuery({
     queryKey: ["facilities"],
-    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then(r => r.data ?? []),
+    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result.data ?? []),
   })
-
-  const { data: medicines = [] } = useQuery({
+  const medicinesQuery = useQuery({
     queryKey: ["medicines"],
-    queryFn: () => fetchJson<{ data: any[] }>("/medicines").then(r => r.data ?? []),
+    queryFn: () => fetchJson<{ data: any[] }>("/medicines").then((result) => result.data ?? []),
   })
 
-  const postMovement = useMutation({
+  const movementMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/inventory/movement", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["balances"] })
       queryClient.invalidateQueries({ queryKey: ["overview"] })
       setDialogOpen(false)
+      setFormError("")
+      setMovementForm({ facility_code: "", medicine_code: "", delta: "", reason: "RECEIVED", note: "" })
     },
   })
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!movementForm.facility_code || !movementForm.medicine_code || !movementForm.delta) {
-      alert("Please select Facility, Medicine, and enter a Quantity.")
+  const historyQuery = useQuery({
+    queryKey: ["inventory-history", selectedRecord?.facility_code, selectedRecord?.medicine_code],
+    enabled: Boolean(selectedRecord),
+    queryFn: () => fetchJson<{ data: any[] }>(
+      `/inventory/history?facility_code=${encodeURIComponent(selectedRecord.facility_code)}&medicine_code=${encodeURIComponent(selectedRecord.medicine_code)}`
+    ).then((result) => result.data ?? []),
+  })
+
+  const balances = balancesQuery.data?.data ?? []
+  const sortedBalances = [...balances].sort((a, b) => {
+    const rank = (row: any) => row.status === "OUT" ? 0 : row.status === "LOW" ? 1 : 2
+    return rank(a) - rank(b)
+  })
+  const urgent = sortedBalances.filter((row) => row.status === "OUT" || row.status === "LOW")
+  const facilities = facilitiesQuery.data ?? []
+  const medicines = medicinesQuery.data ?? []
+
+  const submitMovement = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!movementForm.facility_code || !movementForm.medicine_code) {
+      setFormError("Select a facility and medicine.")
       return
     }
-    const data = {
+    const delta = Number(movementForm.delta)
+    if (!Number.isInteger(delta) || delta === 0) {
+      setFormError("Enter a whole quantity that is not zero.")
+      return
+    }
+    setFormError("")
+    movementMutation.mutate({
       facility_code: movementForm.facility_code,
       medicine_code: movementForm.medicine_code,
-      delta: parseInt(movementForm.delta, 10),
+      delta,
       reason: movementForm.reason,
       occurred_at: new Date().toISOString(),
-      note: movementForm.note || undefined,
-      source: "OPERATIONAL" as const,
-    }
-    postMovement.mutate(data)
+      note: movementForm.note.trim() || undefined,
+      source: "operational",
+    })
   }
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Inventory</h1>
-            <p className="text-sm text-muted-foreground">Stock balances & movement log</p>
+            <h1 className="carbon-display-md text-[32px]">Inventory</h1>
+            <p className="text-[14px] text-ink-muted">Stock balances and append-only movements</p>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Log Movement</Button>
+              <Button><Plus className="mr-2 h-4 w-4" />Log movement</Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>Log Stock Movement</DialogTitle>
-                <DialogDescription>Record a receipt, dispense, transfer, or adjustment.</DialogDescription>
+                <DialogTitle>Log stock movement</DialogTitle>
+                <DialogDescription>Record an operational stock receipt or issue.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={submitMovement} className="space-y-4">
+                {formError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{formError}</div>}
+                {movementMutation.isError && (
+                  <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
+                    {movementMutation.error instanceof Error ? movementMutation.error.message : "Movement could not be saved"}
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="facility_code">Facility</Label>
-                    <Select
-                      value={movementForm.facility_code}
-                      onValueChange={v => setMovementForm(p => ({ ...p, facility_code: v }))}
-                    >
+                    <Label>Facility</Label>
+                    <Select value={movementForm.facility_code} onValueChange={(value) => setMovementForm((current) => ({ ...current, facility_code: value }))}>
                       <SelectTrigger><SelectValue placeholder="Select facility" /></SelectTrigger>
-                      <SelectContent>
-                        {facilities?.map(f => <SelectItem key={f.facility_code} value={f.facility_code}>{f.facility_code} - {f.name}</SelectItem>)}
-                      </SelectContent>
+                      <SelectContent>{facilities.map((facility: any) => <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="medicine_code">Medicine</Label>
-                    <Select
-                      value={movementForm.medicine_code}
-                      onValueChange={v => setMovementForm(p => ({ ...p, medicine_code: v }))}
-                    >
+                    <Label>Medicine</Label>
+                    <Select value={movementForm.medicine_code} onValueChange={(value) => setMovementForm((current) => ({ ...current, medicine_code: value }))}>
                       <SelectTrigger><SelectValue placeholder="Select medicine" /></SelectTrigger>
-                      <SelectContent>
-                        {medicines?.map(m => <SelectItem key={m.medicine_code} value={m.medicine_code}>{m.medicine_code} - {m.name}</SelectItem>)}
-                      </SelectContent>
+                      <SelectContent>{medicines.map((medicine: any) => <SelectItem key={medicine.medicine_code} value={medicine.medicine_code}>{medicine.medicine_code} - {medicine.name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="delta">Quantity (+/-)</Label>
-                    <Input
-                      name="delta"
-                      type="number"
-                      placeholder="+100 or -50"
-                      value={movementForm.delta}
-                      onChange={e => setMovementForm(p => ({ ...p, delta: e.target.value }))}
-                      required
-                    />
+                    <Input id="delta" type="number" step="1" placeholder="+100 or -50" value={movementForm.delta} onChange={(event) => setMovementForm((current) => ({ ...current, delta: event.target.value }))} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="reason">Reason</Label>
-                    <Select
-                      value={movementForm.reason}
-                      onValueChange={v => setMovementForm(p => ({ ...p, reason: v }))}
-                    >
-                      <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
+                    <Label>Reason</Label>
+                    <Select value={movementForm.reason} onValueChange={(value) => setMovementForm((current) => ({ ...current, reason: value }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="RECEIVED">Received</SelectItem>
-                        <SelectItem value="DISPENSE">Dispense</SelectItem>
-                        <SelectItem value="TRANSFER_IN">Transfer In</SelectItem>
-                        <SelectItem value="TRANSFER_OUT">Transfer Out</SelectItem>
+                        <SelectItem value="DISPENSED">Dispense</SelectItem>
+                        <SelectItem value="TRANSFER_IN">Transfer in</SelectItem>
+                        <SelectItem value="TRANSFER_OUT">Transfer out</SelectItem>
                         <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
-                        <SelectItem value="EXPIRY">Expiry</SelectItem>
-                        <SelectItem value="DAMAGE">Damage</SelectItem>
-                        <SelectItem value="OPENING_BALANCE">Opening Balance</SelectItem>
+                        <SelectItem value="WASTAGE">Wastage / expiry</SelectItem>
+                        <SelectItem value="OPENING_BALANCE">Opening balance</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="sm:col-span-2 space-y-2">
-                    <Label htmlFor="note">Note</Label>
-                    <Input
-                      name="note"
-                      placeholder="Optional note"
-                      value={movementForm.note}
-                      onChange={e => setMovementForm(p => ({ ...p, note: e.target.value }))}
-                    />
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="movement-note">Note</Label>
+                    <Input id="movement-note" maxLength={400} placeholder="Optional note" value={movementForm.note} onChange={(event) => setMovementForm((current) => ({ ...current, note: event.target.value }))} />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" type="button" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={postMovement.isPending}>{postMovement.isPending ? "Saving..." : "Save"}</Button>
+                  <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                  <Button type="submit" disabled={movementMutation.isPending}>{movementMutation.isPending ? "Saving..." : "Save movement"}</Button>
                 </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
         </div>
 
-        {/* Filters */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search facility, medicine, batch..."
-                  value={search}
-                  onChange={e => { setSearch(e.target.value); setPage(1); }}
-                  className="pl-10"
-                />
-              </div>
-              <div className="space-y-2 w-full sm:w-48">
-                <Label htmlFor="facility_filter">Facility</Label>
-                <Select value={facilityFilter} onValueChange={v => { setFacilityFilter(v); setPage(1); }}>
-                  <SelectTrigger><SelectValue placeholder="All facilities" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All facilities</SelectItem>
-                    {facilities?.map(f => <SelectItem key={f.facility_code} value={f.facility_code}>{f.facility_code}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2 w-full sm:w-48">
-                <Label htmlFor="medicine_filter">Medicine</Label>
-                <Select value={medicineFilter} onValueChange={v => { setMedicineFilter(v); setPage(1); }}>
-                  <SelectTrigger><SelectValue placeholder="All medicines" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All medicines</SelectItem>
-                    {medicines?.map(m => <SelectItem key={m.medicine_code} value={m.medicine_code}>{m.medicine_code}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Balance Table */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Current Balances</CardTitle>
-            <div className="flex items-center gap-2">
-              <Badge variant="info">Append-only ledger</Badge>
-              <Badge variant="secondary">Real-time</Badge>
-            </div>
+            <CardTitle>Needs attention</CardTitle>
+            <SourceBadge source="DERIVED" />
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-            ) : balances?.data && balances.data.length > 0 ? (
-              <>
-                <div className="overflow-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Facility</TableHead>
-                        <TableHead>Medicine</TableHead>
-                        <TableHead className="text-right">Balance</TableHead>
-                        <TableHead className="text-right">Reorder</TableHead>
-                        <TableHead>Days of Cover</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Last Movement</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {balances.data?.map((row: any, i: number) => (
-                        <TableRow key={`${row.facility_id}-${row.medicine_id}`} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                          <TableCell className="font-medium">{row.facility_code}</TableCell>
-                          <TableCell>{row.medicine_code}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">{row.balance.toLocaleString()}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">{row.reorder_threshold}</TableCell>
-                          <TableCell>
-                            {row.days_of_cover === null ? (
-                              <span className="text-muted-foreground">—</span>
-                            ) : (
-                              <span className={cn(
-                                "font-mono tabular-nums",
-                                row.days_of_cover <= 0 && "text-destructive",
-                                row.days_of_cover > 0 && row.days_of_cover <= 7 && "text-amber-600",
-                                row.days_of_cover > 7 && row.days_of_cover <= 14 && "text-blue-600",
-                                row.days_of_cover > 14 && "text-green-600"
-                              )}>
-                                {row.days_of_cover}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={
-                              row.days_of_cover === null ? "secondary" :
-                              row.days_of_cover <= 0 ? "destructive" :
-                              row.days_of_cover <= 7 ? "destructive" :
-                              row.days_of_cover <= 14 ? "warning" :
-                              row.days_of_cover <= 30 ? "info" : "success"
-                            }>
-                              {row.days_of_cover === null ? "No data" :
-                               row.days_of_cover <= 0 ? "STOCK OUT" :
-                               row.days_of_cover <= 7 ? "CRITICAL" :
-                               row.days_of_cover <= 14 ? "LOW" :
-                               row.days_of_cover <= 30 ? "OK" : "HEALTHY"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground text-xs">
-                            {row.last_movement ? new Date(row.last_movement).toLocaleDateString() : "—"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+            {balancesQuery.isLoading ? <Skeleton className="h-20 w-full" /> :
+              balancesQuery.isError ? <EmptyState title="Could not load inventory" description="The inventory service returned an error." /> :
+              urgent.length > 0 ? (
+                <div className="divide-y divide-hairline border-y border-hairline">
+                  {urgent.slice(0, 8).map((row: any) => (
+                    <div key={`${row.facility_code}-${row.medicine_code}`} className="flex items-start justify-between gap-3 py-3">
+                      <div className="flex gap-3">
+                        <AlertTriangle className={`mt-0.5 h-5 w-5 ${row.status === "OUT" ? "text-error" : "text-warning"}`} />
+                        <div>
+                          <p className="text-[14px] font-semibold">{row.medicine_name || row.medicine_code}</p>
+                          <p className="text-[12px] text-ink-muted">{row.facility_code} · {row.stock_on_hand} {row.unit}</p>
+                        </div>
+                      </div>
+                      <Badge variant={row.status === "OUT" ? "destructive" : "warning"}>{row.status === "OUT" ? "Stock out" : "Low"}</Badge>
+                    </div>
+                  ))}
                 </div>
-                {/* Pagination */}
-                <div className="flex items-center justify-between mt-4">
-                  <p className="text-sm text-muted-foreground">
-                    Showing {((page - 1) * 20) + 1} to {Math.min(page * 20, balances.total)} of {balances.total}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
-                    <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page * 20 >= balances.total}>Next</Button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">No inventory records found</div>
-            )}
+              ) : <EmptyState title="No low or stock-out items" description="Current balances are within their reorder thresholds." />}
           </CardContent>
         </Card>
 
-        {/* Low Stock Alerts */}
-        {balances?.data?.some((r: any) => r.days_of_cover !== null && r.days_of_cover <= 14) && (
-          <Card className="border-destructive/30">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-destructive">Low Stock Items (≤14 days cover)</CardTitle>
-              <Badge variant="destructive">{balances.data?.filter((r: any) => r.days_of_cover !== null && r.days_of_cover <= 14).length ?? 0} items</Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Facility</TableHead>
-                      <TableHead>Medicine</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
-                      <TableHead>Days of Cover</TableHead>
-                      <TableHead>Urgency</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {balances.data
-                      ?.filter((r: any) => r.days_of_cover !== null && r.days_of_cover <= 14)
-                      .sort((a: any, b: any) => a.days_of_cover - b.days_of_cover)
-                      .map((row: any, i: number) => (
-                        <TableRow key={`${row.facility_id}-${row.medicine_id}`} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                          <TableCell className="font-medium">{row.facility_code}</TableCell>
-                          <TableCell>{row.medicine_code}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">{row.balance.toLocaleString()}</TableCell>
-                          <TableCell>
-                            <span className={cn(
-                              "font-mono tabular-nums",
-                              row.days_of_cover <= 0 && "text-destructive font-bold",
-                              row.days_of_cover > 0 && row.days_of_cover <= 7 && "text-amber-600",
-                              row.days_of_cover > 7 && "text-blue-600"
-                            )}>
-                              {row.days_of_cover}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={
-                              row.days_of_cover <= 0 ? "destructive" :
-                              row.days_of_cover <= 7 ? "destructive" : "warning"
-                            }>
-                              {row.days_of_cover <= 0 ? "STOCK OUT" : row.days_of_cover <= 7 ? "CRITICAL" : "URGENT"}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Input placeholder="Search facility or medicine" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} className="pl-10" />
               </div>
-            </CardContent>
-          </Card>
-        )}
+              <Select value={facilityFilter} onValueChange={(value) => { setFacilityFilter(value); setPage(1) }}>
+                <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="All facilities" /></SelectTrigger>
+                <SelectContent><SelectItem value="">All facilities</SelectItem>{facilities.map((facility: any) => <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code}</SelectItem>)}</SelectContent>
+              </Select>
+              <Select value={medicineFilter} onValueChange={(value) => { setMedicineFilter(value); setPage(1) }}>
+                <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="All medicines" /></SelectTrigger>
+                <SelectContent><SelectItem value="">All medicines</SelectItem>{medicines.map((medicine: any) => <SelectItem key={medicine.medicine_code} value={medicine.medicine_code}>{medicine.medicine_code}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Current balances</CardTitle>
+            <div className="flex items-center gap-2"><Badge variant="secondary">Ledger-derived</Badge><SourceBadge source="OPERATIONAL" /></div>
+          </CardHeader>
+          <CardContent>
+            {balancesQuery.isLoading ? <div className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> :
+              balancesQuery.isError ? <EmptyState title="Could not load balances" description="The inventory service returned an error." /> :
+              sortedBalances.length > 0 ? (
+                <>
+                  <div className="hidden md:block">
+                    <div className="divide-y divide-hairline border-y border-hairline">
+                      {sortedBalances.map((row: any) => (
+                        <div key={`${row.facility_code}-${row.medicine_code}`} className="grid grid-cols-[1fr_1fr_100px_100px_140px] items-center gap-3 px-3 py-3">
+                          <div><p className="text-[14px] font-semibold">{row.facility_code}</p><p className="text-[12px] text-ink-muted">{row.facility_code}</p></div>
+                          <div><p className="text-[14px] font-semibold">{row.medicine_name || row.medicine_code}</p><p className="text-[12px] text-ink-muted">{row.medicine_code}</p></div>
+                          <p className="text-right text-[14px] font-semibold tabular-nums">{row.stock_on_hand} {row.unit}</p>
+                          <p className="text-right text-[12px] text-ink-muted">{row.reorder_threshold}</p>
+                          <div className="flex items-center justify-end gap-2">
+                            <Badge variant={row.status === "OUT" ? "destructive" : row.status === "LOW" ? "warning" : "success"}>{row.status === "OUT" ? "Stock out" : row.status === "LOW" ? "Low" : "Healthy"}</Badge>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRecord(row)}>History</Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-3 md:hidden">
+                    {sortedBalances.map((row: any) => (
+                      <Card key={`${row.facility_code}-${row.medicine_code}`} className="bg-canvas">
+                        <CardContent className="space-y-3 p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div><p className="text-[14px] font-semibold">{row.medicine_name || row.medicine_code}</p><p className="text-[12px] text-ink-muted">{row.facility_code} · {row.medicine_code}</p></div>
+                            <Badge variant={row.status === "OUT" ? "destructive" : row.status === "LOW" ? "warning" : "success"}>{row.status === "OUT" ? "Stock out" : row.status === "LOW" ? "Low" : "Healthy"}</Badge>
+                          </div>
+                          <div className="flex items-end justify-between">
+                            <div><p className="text-[12px] text-ink-muted">Balance</p><p className="text-[24px] tabular-nums">{row.stock_on_hand} <span className="text-[12px]">{row.unit}</span></p></div>
+                            <Button variant="outline" size="sm" onClick={() => setSelectedRecord(row)}><Clock className="mr-2 h-4 w-4" />History</Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </>
+              ) : <EmptyState title="No inventory records" description="No balances match the current filters." />}
+          </CardContent>
+        </Card>
+
+        <Dialog open={Boolean(selectedRecord)} onOpenChange={(open) => { if (!open) setSelectedRecord(null) }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Movement history</DialogTitle>
+              <DialogDescription>{selectedRecord?.facility_code} · {selectedRecord?.medicine_name || selectedRecord?.medicine_code}</DialogDescription>
+            </DialogHeader>
+            {historyQuery.isLoading ? <Skeleton className="h-32 w-full" /> :
+              historyQuery.isError ? <EmptyState title="Could not load history" description="Movement history returned an error." /> :
+              (historyQuery.data ?? []).length > 0 ? (
+                <div className="divide-y divide-hairline border-y border-hairline">
+                  {(historyQuery.data ?? []).slice(-10).reverse().map((record: any) => (
+                    <div key={record.id} className="flex items-start justify-between gap-3 py-3">
+                      <div>
+                        <p className="text-[14px] font-semibold">{record.reason.replace("_", " ")}</p>
+                        <p className="text-[12px] text-ink-muted">{record.note || "No note"} · {new Date(record.occurred_at).toLocaleString()}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className={`text-[14px] font-semibold tabular-nums ${record.delta < 0 ? "text-error" : "text-success"}`}>{record.delta > 0 ? "+" : ""}{record.delta}</p>
+                        <SourceBadge source={record.source} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : <EmptyState title="No movement records" description="This balance has no recorded movements." />}
+          </DialogContent>
+        </Dialog>
       </div>
     </AppShell>
   )

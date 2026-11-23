@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/chart"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell, Tooltip } from "recharts"
 import { cn } from "@/lib/utils"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 interface StockHeatData {
   facility: string
@@ -34,7 +35,7 @@ export function StockHeatChart({ data, className }: StockHeatChartProps) {
                 if (active && payload && payload.length) {
                   return (
                     <ChartTooltipContent>
-                      <p className="font-medium">{payload[0].payload.facility}</p>
+                      <p className="font-semibold">{payload[0].payload.facility}</p>
                       <p>Stock: <span className="font-mono">{payload[0].payload.stockLevel}%</span></p>
                     </ChartTooltipContent>
                   )
@@ -64,25 +65,23 @@ export function StockHeatTable({ data }: { data: Array<{facility: string; facili
     <div className="overflow-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border">
-            <th className="text-left p-3 font-medium text-muted-foreground">Facility</th>
-            <th className="text-left p-3 font-medium text-muted-foreground">Type</th>
-            <th className="text-left p-3 font-medium text-muted-foreground">District</th>
-            <th className="text-right p-3 font-medium text-muted-foreground">Balance</th>
-            <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+          <tr className="border-b border-hairline">
+            <th className="text-left p-3 font-semibold text-ink-muted">Facility</th>
+            <th className="text-left p-3 font-semibold text-ink-muted">Type</th>
+            <th className="text-left p-3 font-semibold text-ink-muted">District</th>
+            <th className="text-right p-3 font-semibold text-ink-muted">Balance</th>
+            <th className="text-left p-3 font-semibold text-ink-muted">Status</th>
           </tr>
         </thead>
         <tbody>
           {data.map((row, i) => (
-            <tr key={row.facility} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-              <td className="p-3 font-medium">{row.facility}</td>
-              <td className="p-3 text-muted-foreground">{row.facility_type}</td>
-              <td className="p-3 text-muted-foreground">{row.district}</td>
+            <tr key={row.facility} className={i % 2 === 0 ? "bg-surface-1" : ""}>
+              <td className="p-3 font-semibold">{row.facility}</td>
+              <td className="p-3 text-ink-muted">{row.facility_type}</td>
+              <td className="p-3 text-ink-muted">{row.district}</td>
               <td className="p-3 text-right font-mono tabular-nums">{row.balance.toLocaleString()}</td>
               <td className="p-3">
-                <span className={`status-pill status-${row.status.toLowerCase()}`}>
-                  {row.status}
-                </span>
+                <StatusBadge status={row.status} />
               </td>
             </tr>
           ))}

@@ -1,119 +1,97 @@
 "use client"
 
 import * as React from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Inbox, CheckCheck, Bell } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Bell, CheckCheck } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
+  const response = await fetch(`${API_BASE}${url}`, {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
     ...options,
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
-  }
-  return res.json()
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+  return response.json()
 }
-
-const severityColor = (s: string) => ({
-  critical: "destructive",
-  high: "warning",
-  medium: "info",
-  low: "success",
-  info: "info",
-}[String(s || "info").toLowerCase()] || "secondary")
 
 export default function NotificationsPage() {
   const queryClient = useQueryClient()
-
-  const { data: notifs, isLoading } = useQuery({
+  const notificationsQuery = useQuery({
     queryKey: ["notifications"],
     queryFn: () => fetchJson<{ data: any[]; total: number; meta?: { unread?: number } }>("/notifications")
-      .then(r => r ?? { data: [], total: 0, meta: { unread: 0 } }),
+      .then((result) => result ?? { data: [], total: 0, meta: { unread: 0 } }),
   })
-
   const readMutation = useMutation({
     mutationFn: (id: number) => fetchJson(`/notifications/${id}/read`, { method: "POST" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   })
 
-  const unread = notifs?.meta?.unread ?? 0
+  const notifications = notificationsQuery.data?.data ?? []
+  const unread = notificationsQuery.data?.meta?.unread ?? notifications.filter((item) => !item.read_at).length
 
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Notifications</h1>
-            <p className="text-sm text-muted-foreground">Your inbox — alerts, model events, and system messages</p>
+            <h1 className="carbon-display-md text-[32px]">Notifications</h1>
+            <p className="text-[14px] text-ink-muted">Alerts, transfers, voice, and system messages</p>
           </div>
-          <Badge variant={unread > 0 ? "destructive" : "success"}>
-            {unread > 0 ? `${unread} unread` : "All caught up"}
-          </Badge>
+          <Badge variant={unread > 0 ? "destructive" : "success"}>{unread > 0 ? `${unread} unread` : "All caught up"}</Badge>
         </div>
+
+        {readMutation.isError && (
+          <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">Could not mark notification as read.</div>
+        )}
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-muted-foreground" />
-              Inbox
-            </CardTitle>
-            <Badge variant="secondary">{notifs?.data?.length ?? 0} total</Badge>
+            <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5 text-primary" />Inbox</CardTitle>
+            <SourceBadge source="DERIVED" />
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">Loading...</div>
-            ) : notifs?.data && notifs.data.length > 0 ? (
-              <div className="space-y-2">
-                {notifs.data.map((n: any) => {
-                  const isUnread = !n.read_at
+            {notificationsQuery.isLoading ? (
+              <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div>
+            ) : notificationsQuery.isError ? (
+              <EmptyState title="Could not load notifications" description="The notification service returned an error." />
+            ) : notifications.length > 0 ? (
+              <div className="divide-y divide-hairline border-y border-hairline">
+                {notifications.map((notification: any) => {
+                  const unreadItem = !notification.read_at
+                  const notifType = String(notification.notif_type || "system").replace(/_/g, " ")
                   return (
-                    <div
-                      key={n.id}
-                      className={cn(
-                        "rounded-lg border border-border p-4 flex items-start justify-between gap-4",
-                        isUnread && "bg-primary/5 border-primary/20"
-                      )}
-                    >
+                    <div key={notification.id} className={`flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between ${unreadItem ? "bg-primary/5" : "bg-canvas"} px-3`}>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {isUnread && <span className="h-2 w-2 rounded-full bg-primary shrink-0" />}
-                          <Badge variant={severityColor(n.severity) as any} className="capitalize">
-                            {String(n.severity || "info").replace("_", " ")}
-                          </Badge>
-                          <Badge variant="outline" className="capitalize">
-                            {String(n.notif_type || "").replace(/[_-]/g, " ")}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground ml-auto">
-                            {new Date(n.created_at).toLocaleString()}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {unreadItem && <span className="h-2 w-2 rounded-full bg-primary" />}
+                          <Badge variant={unreadItem ? "info" : "secondary"}>{notifType}</Badge>
+                          <Badge variant="outline">{String(notification.severity || "INFO")}</Badge>
+                          <SourceBadge source={notifType.includes("alert") ? "DERIVED" : notifType.includes("transfer") ? "OPERATIONAL" : notifType.includes("voice") ? "DERIVED" : "SIMULATED"} />
                         </div>
-                        <p className="mt-2 text-sm font-medium">{n.title}</p>
-                        {n.body && <p className="mt-1 text-sm text-muted-foreground">{n.body}</p>}
-                        {n.ref_type && (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            Reference: {n.ref_type} #{n.ref_id}
-                          </p>
-                        )}
+                        <p className="mt-2 text-[16px] font-semibold text-ink">{notification.title}</p>
+                        {notification.body && <p className="mt-1 text-[14px] text-ink-muted">{notification.body}</p>}
+                        <p className="mt-2 text-[12px] text-ink-muted">
+                          {notification.ref_type ? `${notification.ref_type} #${notification.ref_id} · ` : ""}{new Date(notification.created_at).toLocaleString()}
+                        </p>
                       </div>
-                      {isUnread && (
+                      {unreadItem && (
                         <Button
                           variant="outline"
                           size="sm"
                           className="shrink-0"
-                          onClick={() => readMutation.mutate(n.id)}
+                          onClick={() => readMutation.mutate(notification.id)}
                           disabled={readMutation.isPending}
                         >
-                          <CheckCheck className="h-4 w-4 mr-1" /> Mark read
+                          <CheckCheck className="mr-2 h-4 w-4" />Mark read
                         </Button>
                       )}
                     </div>
@@ -121,10 +99,7 @@ export default function NotificationsPage() {
                 })}
               </div>
             ) : (
-              <div className="text-center py-16 text-muted-foreground">
-                <Inbox className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                No notifications yet
-              </div>
+              <EmptyState title="No notifications" description="There are no messages in this account." />
             )}
           </CardContent>
         </Card>

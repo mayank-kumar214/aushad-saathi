@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data ingestion pipeline for Aushadhi Setu.
+"""Data ingestion pipeline for Aushad Saathi.
 
 Fetches reference data from public sources and loads it into PostgreSQL:
 - Kaggle        : India Primary Health Centres dataset (community-contributed)

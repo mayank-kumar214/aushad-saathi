@@ -1,455 +1,210 @@
 "use client"
 
 import * as React from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { Users, Building2, Bed, Plus, Search, Filter, Calendar, TrendingUp } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Plus } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
+  const response = await fetch(`${API_BASE}${url}`, {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
     ...options,
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ detail: "Request failed" }))
+    throw new Error(err.detail || `Request failed: ${response.status}`)
   }
-  return res.json()
+  return response.json()
 }
 
 export default function OperationalPage() {
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = React.useState("footfall")
-  const [page, setPage] = React.useState(1)
   const [dialogOpen, setDialogOpen] = React.useState(false)
+  const [formError, setFormError] = React.useState("")
+  const [success, setSuccess] = React.useState("")
+  const [footfall, setFootfall] = React.useState({ facility_code: "", log_date: new Date().toISOString().slice(0, 10), opd_count: "0", ipd_count: "0", deliveries: "0" })
+  const [staff, setStaff] = React.useState({ staff_id: "", log_date: new Date().toISOString().slice(0, 10), present: "true", shift: "MORNING" })
+  const [beds, setBeds] = React.useState({ facility_code: "", log_date: new Date().toISOString().slice(0, 10), total_beds: "0", occupied_beds: "0", oxygen_beds: "0", icu_beds: "0" })
 
-  const [footfallForm, setFootfallForm] = React.useState({
-    facility_code: "",
-    log_date: new Date().toISOString().split("T")[0],
-    opd_count: "0",
-    ipd_count: "0",
-    deliveries: "0",
-  })
-
-  const [staffForm, setStaffForm] = React.useState({
-    staff_id: "",
-    log_date: new Date().toISOString().split("T")[0],
-    present: "true",
-    shift: "MORNING",
-  })
-
-  const [bedsForm, setBedsForm] = React.useState({
-    facility_code: "",
-    log_date: new Date().toISOString().split("T")[0],
-    total_beds: "0",
-    occupied_beds: "0",
-    oxygen_beds: "0",
-    icu_beds: "0",
-  })
-
-  const { data: facilities = [] } = useQuery({
+  const facilitiesQuery = useQuery({
     queryKey: ["facilities"],
-    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then(r => r.data ?? []),
+    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result.data ?? []),
+  })
+  const footfallQuery = useQuery({
+    queryKey: ["footfall"],
+    queryFn: () => fetchJson<{ data: any[]; total: number }>("/operational/footfall?limit=20").then((result) => result ?? { data: [], total: 0 }),
+  })
+  const staffQuery = useQuery({
+    queryKey: ["staff-attendance"],
+    queryFn: () => fetchJson<{ data: any[]; total: number }>("/operational/staff?limit=20").then((result) => result ?? { data: [], total: 0 }),
+  })
+  const bedsQuery = useQuery({
+    queryKey: ["bed-status"],
+    queryFn: () => fetchJson<{ data: any[]; total: number }>("/operational/beds?limit=20").then((result) => result ?? { data: [], total: 0 }),
   })
 
-  const { data: footfall, isLoading: footfallLoading } = useQuery({
-    queryKey: ["footfall", page],
-    queryFn: () => fetchJson<{ data: any[]; total: number }>(`/operational/footfall?page=${page}&limit=20`)
-      .then(r => r ?? { data: [], total: 0 }),
-  })
-
-  const { data: staff, isLoading: staffLoading } = useQuery({
-    queryKey: ["staff", page],
-    queryFn: () => fetchJson<{ data: any[]; total: number }>(`/operational/staff?page=${page}&limit=20`)
-      .then(r => r ?? { data: [], total: 0 }),
-  })
-
-  const { data: beds, isLoading: bedsLoading } = useQuery({
-    queryKey: ["beds", page],
-    queryFn: () => fetchJson<{ data: any[]; total: number }>(`/operational/beds?page=${page}&limit=20`)
-      .then(r => r ?? { data: [], total: 0 }),
-  })
-
-  const postFootfall = useMutation({
+  const footfallMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/operational/footfall", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["footfall"] }); setDialogOpen(false); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["footfall"] }); closeDialog("Footfall entry saved.") },
   })
-  const postStaff = useMutation({
+  const staffMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/operational/staff", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["staff"] }); setDialogOpen(false); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["staff-attendance"] }); closeDialog("Staff attendance saved.") },
   })
-  const postBeds = useMutation({
+  const bedsMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/operational/beds", { method: "POST", body: JSON.stringify(body) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["beds"] }); setDialogOpen(false); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["bed-status"] }); closeDialog("Bed status saved.") },
   })
 
-  const renderDialog = () => {
-    switch (activeTab) {
-      case "footfall":
-        return (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!footfallForm.facility_code) return
-              postFootfall.mutate({
-                facility_code: footfallForm.facility_code,
-                log_date: footfallForm.log_date,
-                opd_count: parseInt(footfallForm.opd_count || "0", 10),
-                ipd_count: parseInt(footfallForm.ipd_count || "0", 10),
-                deliveries: parseInt(footfallForm.deliveries || "0", 10),
-              })
-            }}
-            className="space-y-4"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Facility</Label>
-                <Select
-                  value={footfallForm.facility_code}
-                  onValueChange={(val) => setFootfallForm((prev) => ({ ...prev, facility_code: val }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select facility" /></SelectTrigger>
-                  <SelectContent>
-                    {facilities?.map((f: any) => (
-                      <SelectItem key={f.facility_code} value={f.facility_code}>
-                        {f.facility_code} - {f.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  value={footfallForm.log_date}
-                  onChange={(e) => setFootfallForm((prev) => ({ ...prev, log_date: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>OPD Count</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={footfallForm.opd_count}
-                  onChange={(e) => setFootfallForm((prev) => ({ ...prev, opd_count: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>IPD Count</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={footfallForm.ipd_count}
-                  onChange={(e) => setFootfallForm((prev) => ({ ...prev, ipd_count: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Deliveries</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={footfallForm.deliveries}
-                  onChange={(e) => setFootfallForm((prev) => ({ ...prev, deliveries: e.target.value }))}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={postFootfall.isPending || !footfallForm.facility_code}>
-                {postFootfall.isPending ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        )
-      case "staff":
-        return (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!staffForm.staff_id) return
-              postStaff.mutate({
-                staff_id: parseInt(staffForm.staff_id, 10),
-                log_date: staffForm.log_date,
-                present: staffForm.present === "true",
-                shift: staffForm.shift,
-              })
-            }}
-            className="space-y-4"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Staff Member</Label>
-                <Select
-                  value={staffForm.staff_id}
-                  onValueChange={(val) => setStaffForm((prev) => ({ ...prev, staff_id: val }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select staff" /></SelectTrigger>
-                  <SelectContent>
-                    {facilities?.flatMap((f: any) =>
-                      (f.staff || []).map((s: any) => (
-                        <SelectItem key={s.id} value={s.id.toString()}>
-                          {s.full_name} ({s.staff_category})
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  value={staffForm.log_date}
-                  onChange={(e) => setStaffForm((prev) => ({ ...prev, log_date: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Present</Label>
-                <Select
-                  value={staffForm.present}
-                  onValueChange={(val) => setStaffForm((prev) => ({ ...prev, present: val }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="true">Present</SelectItem>
-                    <SelectItem value="false">Absent</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Shift</Label>
-                <Select
-                  value={staffForm.shift}
-                  onValueChange={(val) => setStaffForm((prev) => ({ ...prev, shift: val }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MORNING">Morning</SelectItem>
-                    <SelectItem value="AFTERNOON">Afternoon</SelectItem>
-                    <SelectItem value="NIGHT">Night</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={postStaff.isPending || !staffForm.staff_id}>
-                {postStaff.isPending ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        )
-      case "beds":
-        return (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!bedsForm.facility_code) return
-              postBeds.mutate({
-                facility_code: bedsForm.facility_code,
-                log_date: bedsForm.log_date,
-                total_beds: parseInt(bedsForm.total_beds || "0", 10),
-                occupied_beds: parseInt(bedsForm.occupied_beds || "0", 10),
-                oxygen_beds: parseInt(bedsForm.oxygen_beds || "0", 10),
-                icu_beds: parseInt(bedsForm.icu_beds || "0", 10),
-              })
-            }}
-            className="space-y-4"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Facility</Label>
-                <Select
-                  value={bedsForm.facility_code}
-                  onValueChange={(val) => setBedsForm((prev) => ({ ...prev, facility_code: val }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select facility" /></SelectTrigger>
-                  <SelectContent>
-                    {facilities
-                      ?.filter((f: any) => ["PHC", "CHC", "SDH", "DH"].includes(f.facility_type))
-                      .map((f: any) => (
-                        <SelectItem key={f.facility_code} value={f.facility_code}>
-                          {f.facility_code} - {f.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  value={bedsForm.log_date}
-                  onChange={(e) => setBedsForm((prev) => ({ ...prev, log_date: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Total Beds</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={bedsForm.total_beds}
-                  onChange={(e) => setBedsForm((prev) => ({ ...prev, total_beds: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Occupied Beds</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={bedsForm.occupied_beds}
-                  onChange={(e) => setBedsForm((prev) => ({ ...prev, occupied_beds: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Oxygen Beds</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={bedsForm.oxygen_beds}
-                  onChange={(e) => setBedsForm((prev) => ({ ...prev, oxygen_beds: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>ICU Beds</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={bedsForm.icu_beds}
-                  onChange={(e) => setBedsForm((prev) => ({ ...prev, icu_beds: e.target.value }))}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={postBeds.isPending || !bedsForm.facility_code}>
-                {postBeds.isPending ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        )
-    }
+  function closeDialog(message: string) {
+    setDialogOpen(false)
+    setFormError("")
+    setSuccess(message)
   }
 
-  const renderTable = () => {
-    switch (activeTab) {
-      case "footfall":
-        return footfall && footfall.data.length > 0 ? (
-          <>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader><TableRow><TableHead>Facility</TableHead><TableHead>Date</TableHead><TableHead className="text-right">OPD</TableHead><TableHead className="text-right">IPD</TableHead><TableHead className="text-right">Deliveries</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
-                <TableBody>{footfall.data.map((r: any, i: number) => <TableRow key={r.id} className={i % 2 === 0 ? "bg-muted/30" : ""}><TableCell>{r.facility_code}</TableCell><TableCell>{new Date(r.log_date).toLocaleDateString()}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.opd_count}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.ipd_count}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.deliveries}</TableCell><TableCell><Badge variant="secondary">{r.provenance}</Badge></TableCell></TableRow>)}</TableBody>
-              </Table>
-            </div>
-            <Pagination page={page} total={footfall.total} onPageChange={setPage} />
-          </>
-        ) : <div className="text-center py-12 text-muted-foreground">No footfall records</div>
-      case "staff":
-        return staff && staff.data.length > 0 ? (
-          <>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader><TableRow><TableHead>Staff</TableHead><TableHead>Facility</TableHead><TableHead>Date</TableHead><TableHead>Present</TableHead><TableHead>Shift</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
-                <TableBody>{staff.data.map((r: any, i: number) => <TableRow key={r.id} className={i % 2 === 0 ? "bg-muted/30" : ""}><TableCell>{r.staff_name}</TableCell><TableCell>{r.facility_code}</TableCell><TableCell>{new Date(r.log_date).toLocaleDateString()}</TableCell><TableCell><Badge variant={r.present ? "success" : "destructive"}>{r.present ? "Present" : "Absent"}</Badge></TableCell><TableCell>{r.shift}</TableCell><TableCell><Badge variant="secondary">{r.provenance}</Badge></TableCell></TableRow>)}</TableBody>
-              </Table>
-            </div>
-            <Pagination page={page} total={staff.total} onPageChange={setPage} />
-          </>
-        ) : <div className="text-center py-12 text-muted-foreground">No staff attendance records</div>
-      case "beds":
-        return beds && beds.data.length > 0 ? (
-          <>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader><TableRow><TableHead>Facility</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Occupied</TableHead><TableHead className="text-right">Occupancy %</TableHead><TableHead className="text-right">O₂ Beds</TableHead><TableHead className="text-right">ICU</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
-                <TableBody>{beds.data.map((r: any, i: number) => <TableRow key={r.id} className={i % 2 === 0 ? "bg-muted/30" : ""}><TableCell>{r.facility_code}</TableCell><TableCell>{new Date(r.log_date).toLocaleDateString()}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.total_beds}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.occupied_beds}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.total_beds > 0 ? ((r.occupied_beds / r.total_beds) * 100).toFixed(1) : 0}%</TableCell><TableCell className="text-right font-mono tabular-nums">{r.oxygen_beds}</TableCell><TableCell className="text-right font-mono tabular-nums">{r.icu_beds}</TableCell><TableCell><Badge variant="secondary">{r.provenance}</Badge></TableCell></TableRow>)}</TableBody>
-              </Table>
-            </div>
-            <Pagination page={page} total={beds.total} onPageChange={setPage} />
-          </>
-        ) : <div className="text-center py-12 text-muted-foreground">No bed status records</div>
+  const submitFootfall = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!footfall.facility_code) { setFormError("Select a facility."); return }
+    if ([footfall.opd_count, footfall.ipd_count, footfall.deliveries].some((value) => !/^\d+$/.test(value))) {
+      setFormError("Counts must be zero or a positive whole number."); return
     }
+    setFormError("")
+    footfallMutation.mutate({ facility_code: footfall.facility_code, log_date: footfall.log_date, opd_count: Number(footfall.opd_count), ipd_count: Number(footfall.ipd_count), deliveries: Number(footfall.deliveries) })
   }
+
+  const submitStaff = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!staff.staff_id) { setFormError("Select a staff member."); return }
+    setFormError("")
+    staffMutation.mutate({ staff_id: Number(staff.staff_id), log_date: staff.log_date, present: staff.present === "true", shift: staff.shift })
+  }
+
+  const submitBeds = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!beds.facility_code) { setFormError("Select a facility."); return }
+    const values = [beds.total_beds, beds.occupied_beds, beds.oxygen_beds, beds.icu_beds].map(Number)
+    if (values.some((value) => !Number.isInteger(value) || value < 0)) { setFormError("Bed counts must be zero or positive whole numbers."); return }
+    if (values[1] > values[0]) { setFormError("Occupied beds cannot exceed total beds."); return }
+    setFormError("")
+    bedsMutation.mutate({ facility_code: beds.facility_code, log_date: beds.log_date, total_beds: values[0], occupied_beds: values[1], oxygen_beds: values[2], icu_beds: values[3] })
+  }
+
+  const facilities = facilitiesQuery.data ?? []
+  const staffOptions = facilities.flatMap((facility: any) => (facility.staff || []).map((member: any) => ({ ...member, facility_code: facility.facility_code })))
+
+  const activeMutation = activeTab === "footfall" ? footfallMutation : activeTab === "staff" ? staffMutation : bedsMutation
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Operational Data</h1>
-            <p className="text-sm text-muted-foreground">Footfall, staff attendance & bed occupancy</p>
+            <h1 className="carbon-display-md text-[32px]">Operational Data</h1>
+            <p className="text-[14px] text-ink-muted">Footfall, staff attendance, and bed occupancy</p>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Log Entry</Button>
-            </DialogTrigger>
+            <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Log entry</Button></DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>{activeTab === "footfall" ? "Log Footfall" : activeTab === "staff" ? "Log Staff Attendance" : "Log Bed Status"}</DialogTitle>
-                <DialogDescription>Record operational data for a facility.</DialogDescription>
+                <DialogTitle>{activeTab === "footfall" ? "Log footfall" : activeTab === "staff" ? "Log staff attendance" : "Log bed status"}</DialogTitle>
+                <DialogDescription>Record operational data for the current scope.</DialogDescription>
               </DialogHeader>
-              {renderDialog()}
+              {formError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{formError}</div>}
+              {activeMutation.isError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{activeMutation.error instanceof Error ? activeMutation.error.message : "Save failed"}</div>}
+              {activeTab === "footfall" && (
+                <form onSubmit={submitFootfall} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2"><Label>Facility</Label><Select value={footfall.facility_code} onValueChange={(value) => setFootfall((current) => ({ ...current, facility_code: value }))}><SelectTrigger><SelectValue placeholder="Select facility" /></SelectTrigger><SelectContent>{facilities.map((facility: any) => <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Date</Label><Input type="date" value={footfall.log_date} onChange={(event) => setFootfall((current) => ({ ...current, log_date: event.target.value }))} required /></div>
+                    <div className="space-y-2"><Label>OPD count</Label><Input type="number" min="0" step="1" value={footfall.opd_count} onChange={(event) => setFootfall((current) => ({ ...current, opd_count: event.target.value }))} /></div>
+                    <div className="space-y-2"><Label>IPD count</Label><Input type="number" min="0" step="1" value={footfall.ipd_count} onChange={(event) => setFootfall((current) => ({ ...current, ipd_count: event.target.value }))} /></div>
+                    <div className="space-y-2"><Label>Deliveries</Label><Input type="number" min="0" step="1" value={footfall.deliveries} onChange={(event) => setFootfall((current) => ({ ...current, deliveries: event.target.value }))} /></div>
+                  </div>
+                  <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={footfallMutation.isPending}>{footfallMutation.isPending ? "Saving..." : "Save"}</Button></DialogFooter>
+                </form>
+              )}
+              {activeTab === "staff" && (
+                <form onSubmit={submitStaff} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2"><Label>Staff member</Label><Select value={staff.staff_id} onValueChange={(value) => setStaff((current) => ({ ...current, staff_id: value }))}><SelectTrigger><SelectValue placeholder="Select staff" /></SelectTrigger><SelectContent>{staffOptions.map((member: any) => <SelectItem key={member.id} value={String(member.id)}>{member.full_name} · {member.facility_code}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Date</Label><Input type="date" value={staff.log_date} onChange={(event) => setStaff((current) => ({ ...current, log_date: event.target.value }))} required /></div>
+                    <div className="space-y-2"><Label>Attendance</Label><Select value={staff.present} onValueChange={(value) => setStaff((current) => ({ ...current, present: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="true">Present</SelectItem><SelectItem value="false">Absent</SelectItem></SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Shift</Label><Select value={staff.shift} onValueChange={(value) => setStaff((current) => ({ ...current, shift: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MORNING">Morning</SelectItem><SelectItem value="AFTERNOON">Afternoon</SelectItem><SelectItem value="NIGHT">Night</SelectItem></SelectContent></Select></div>
+                  </div>
+                  <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={staffMutation.isPending}>{staffMutation.isPending ? "Saving..." : "Save"}</Button></DialogFooter>
+                </form>
+              )}
+              {activeTab === "beds" && (
+                <form onSubmit={submitBeds} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2"><Label>Facility</Label><Select value={beds.facility_code} onValueChange={(value) => setBeds((current) => ({ ...current, facility_code: value }))}><SelectTrigger><SelectValue placeholder="Select facility" /></SelectTrigger><SelectContent>{facilities.map((facility: any) => <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="space-y-2"><Label>Date</Label><Input type="date" value={beds.log_date} onChange={(event) => setBeds((current) => ({ ...current, log_date: event.target.value }))} required /></div>
+                    <div className="space-y-2"><Label>Total beds</Label><Input type="number" min="0" value={beds.total_beds} onChange={(event) => setBeds((current) => ({ ...current, total_beds: event.target.value }))} /></div>
+                    <div className="space-y-2"><Label>Occupied beds</Label><Input type="number" min="0" value={beds.occupied_beds} onChange={(event) => setBeds((current) => ({ ...current, occupied_beds: event.target.value }))} /></div>
+                    <div className="space-y-2"><Label>Oxygen beds</Label><Input type="number" min="0" value={beds.oxygen_beds} onChange={(event) => setBeds((current) => ({ ...current, oxygen_beds: event.target.value }))} /></div>
+                    <div className="space-y-2"><Label>ICU beds</Label><Input type="number" min="0" value={beds.icu_beds} onChange={(event) => setBeds((current) => ({ ...current, icu_beds: event.target.value }))} /></div>
+                  </div>
+                  <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={bedsMutation.isPending}>{bedsMutation.isPending ? "Saving..." : "Save"}</Button></DialogFooter>
+                </form>
+              )}
             </DialogContent>
           </Dialog>
         </div>
 
-        {/* Tabs */}
+        {success && <div role="status" className="border-l-2 border-success bg-surface-1 p-3 text-[14px] text-ink">{success}</div>}
+
+        <Tabs value={activeTab} onValueChange={(value) => { setActiveTab(value); setSuccess(""); setFormError("") }}>
+          <TabsList className="grid w-full grid-cols-3"><TabsTrigger value="footfall">Footfall</TabsTrigger><TabsTrigger value="staff">Staff</TabsTrigger><TabsTrigger value="beds">Beds</TabsTrigger></TabsList>
+        </Tabs>
+
         <Card>
-          <CardHeader>
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="footfall"><Users className="h-4 w-4 mr-2" /> Footfall</TabsTrigger>
-                <TabsTrigger value="staff"><Building2 className="h-4 w-4 mr-2" /> Staff</TabsTrigger>
-                <TabsTrigger value="beds"><Bed className="h-4 w-4 mr-2" /> Beds</TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>{activeTab === "footfall" ? "Footfall records" : activeTab === "staff" ? "Staff attendance" : "Bed status"}</CardTitle>
+            <SourceBadge source="OPERATIONAL" />
           </CardHeader>
           <CardContent>
-            {activeTab === "footfall" && footfallLoading && <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>}
-            {activeTab === "staff" && staffLoading && <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>}
-            {activeTab === "beds" && bedsLoading && <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>}
-            {renderTable()}
+            {activeTab === "footfall" && (footfallQuery.isLoading ? <Skeleton className="h-32 w-full" /> : footfallQuery.isError ? <EmptyState title="Could not load footfall" description="The operational service returned an error." /> : (footfallQuery.data?.data ?? []).length ? <OperationalCards rows={footfallQuery.data?.data ?? []} type="footfall" /> : <EmptyState title="No footfall records" description="No entries are available for this scope." />)}
+            {activeTab === "staff" && (staffQuery.isLoading ? <Skeleton className="h-32 w-full" /> : staffQuery.isError ? <EmptyState title="Could not load attendance" description="The operational service returned an error." /> : (staffQuery.data?.data ?? []).length ? <OperationalCards rows={staffQuery.data?.data ?? []} type="staff" /> : <EmptyState title="No staff attendance records" description="No entries are available for this scope." />)}
+            {activeTab === "beds" && (bedsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : bedsQuery.isError ? <EmptyState title="Could not load bed status" description="The operational service returned an error." /> : (bedsQuery.data?.data ?? []).length ? <OperationalCards rows={bedsQuery.data?.data ?? []} type="beds" /> : <EmptyState title="No bed status records" description="No entries are available for this scope." />)}
           </CardContent>
         </Card>
-
-        {/* Summary Cards */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total Facilities</p><p className="text-3xl font-bold data-num">{facilities?.length || 0}</p></div><Users className="h-10 w-10 text-muted-foreground/30" /></div></CardContent></Card>
-          <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Today's OPD (est.)</p><p className="text-3xl font-bold data-num">{footfall?.data.filter((r: any) => r.log_date === new Date().toISOString().split("T")[0]).reduce((s: number, r: any) => s + r.opd_count, 0) || 0}</p></div><TrendingUp className="h-10 w-10 text-muted-foreground/30" /></div></CardContent></Card>
-          <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Bed Occupancy (avg)</p><p className="text-3xl font-bold data-num">{beds?.data.length ? (beds.data.reduce((s: number, r: any) => s + (r.total_beds > 0 ? r.occupied_beds / r.total_beds : 0), 0) / beds.data.length * 100).toFixed(1) : 0}%</p></div><Bed className="h-10 w-10 text-muted-foreground/30" /></div></CardContent></Card>
-        </div>
       </div>
     </AppShell>
   )
 }
 
-function Pagination({ page, total, onPageChange }: { page: number; total: number; onPageChange: (p: number) => void }) {
+function OperationalCards({ rows, type }: { rows: any[]; type: "footfall" | "staff" | "beds" }) {
   return (
-    <div className="flex items-center justify-between mt-4">
-      <p className="text-sm text-muted-foreground">Showing {((page - 1) * 20) + 1} to {Math.min(page * 20, total)} of {total}</p>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1}>Previous</Button>
-        <Button variant="outline" size="sm" onClick={() => onPageChange(page + 1)} disabled={page * 20 >= total}>Next</Button>
-      </div>
+    <div className="divide-y divide-hairline border-y border-hairline">
+      {rows.map((row: any) => (
+        <div key={row.id} className="grid gap-2 py-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
+          <div>
+            <p className="text-[14px] font-semibold">{type === "staff" ? row.staff_name : row.facility_code}</p>
+            <p className="text-[12px] text-ink-muted">{type === "staff" ? row.facility_code : new Date(row.log_date).toLocaleDateString()}</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[12px] text-ink-muted">
+            {type === "footfall" && <><span>OPD {row.opd_count}</span><span>IPD {row.ipd_count}</span><span>Deliveries {row.deliveries}</span></>}
+            {type === "staff" && <><Badge variant={row.present ? "success" : "destructive"}>{row.present ? "Present" : "Absent"}</Badge><span>{row.shift}</span></>}
+            {type === "beds" && <><span>{row.occupied_beds}/{row.total_beds} occupied</span><span>O₂ {row.oxygen_beds}</span><span>ICU {row.icu_beds}</span></>}
+          </div>
+          <SourceBadge source={row.provenance || "OPERATIONAL"} />
+        </div>
+      ))}
     </div>
   )
 }

@@ -9,15 +9,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Package, AlertCircle } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 
 const DEMO_USERS = [
-  { username: "pharmacist.kheda", password: "demo1234", label: "PHC Kheda Pharmacist (Anita Deshmukh)" },
-  { username: "pharmacist.malhar", password: "demo1234", label: "PHC Malhar Pharmacist (Ravi Wankhede)" },
-  { username: "officer.nagpur", password: "demo1234", label: "Nagpur District Officer (Sneha Kulkarni)" },
-  { username: "officer.state", password: "demo1234", label: "State Officer (Arun Joshi)" },
-  { username: "policymaker.national", password: "demo1234", label: "National Policymaker (Meera Iyer)" },
-  { username: "asha.nagpur", password: "demo1234", label: "ASHA Worker (Kavita Meshram)" },
+  { username: "pharmacist.kheda", password: "demo1234", role: "Pharmacist", label: "Anita Deshmukh · PHC Kheda" },
+  { username: "pharmacist.malhar", password: "demo1234", role: "Pharmacist", label: "Ravi Wankhede · PHC Malhar" },
+  { username: "officer.nagpur", password: "demo1234", role: "District Officer", label: "Sneha Kulkarni · Nagpur" },
+  { username: "officer.state", password: "demo1234", role: "State Officer", label: "Arun Joshi · Maharashtra" },
+  { username: "policymaker.national", password: "demo1234", role: "National Policymaker", label: "Meera Iyer · National" },
+  { username: "asha.nagpur", password: "demo1234", role: "ASHA Worker", label: "Kavita Meshram · PHC Kheda" },
 ]
 
 function LoginForm() {
@@ -54,7 +54,13 @@ function LoginForm() {
       // Store token in localStorage for API calls
       localStorage.setItem("access_token", data.access_token)
       localStorage.setItem("user", JSON.stringify(data.user))
-      router.push(redirect)
+      const roleRedirect =
+        data.user?.role_slug === "asha"
+          ? "/voice"
+          : redirect && redirect !== "/dashboard"
+            ? redirect
+            : "/dashboard"
+      router.push(roleRedirect)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed")
     } finally {
@@ -75,21 +81,21 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+    <main className="flex min-h-svh items-center justify-center bg-surface-1 px-4 py-8 sm:px-6">
+      <Card className="w-full max-w-[420px] rounded-[8px] border border-hairline bg-canvas">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[8px] bg-primary">
             <Package className="h-7 w-7 text-primary-foreground" />
           </div>
-          <CardTitle className="text-xl">Aushadhi Setu</CardTitle>
-          <CardDescription>
-            Predictive intelligence & redistribution for India's public health drug supply chain
+          <CardTitle className="text-[28px] font-normal leading-[1.25]">Aushad Saathi</CardTitle>
+          <CardDescription className="mt-2 text-[14px] leading-[1.5] text-ink-muted">
+            Predictive intelligence and redistribution for India&apos;s public health drug supply chain
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-md bg-destructive/10 text-destructive text-sm">
+              <div role="alert" aria-live="assertive" className="flex items-start gap-2 border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -100,9 +106,13 @@ function LoginForm() {
               <Input
                 id="username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value)
+                  if (error) setError("")
+                }}
                 placeholder="Enter username"
                 disabled={loading}
+                aria-invalid={Boolean(error)}
                 required
               />
             </div>
@@ -113,53 +123,64 @@ function LoginForm() {
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (error) setError("")
+                }}
                 placeholder="Enter password"
                 disabled={loading}
+                aria-invalid={Boolean(error)}
                 required
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading} size="lg">
+            <Button type="submit" className="w-full" disabled={loading} size="lg" aria-busy={loading}>
               {loading ? "Signing in..." : "Sign in"}
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-border pt-6">
-            <p className="text-xs text-muted-foreground text-center mb-4">Demo Accounts (password: demo1234)</p>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
+          <div className="mt-6 border-t border-hairline pt-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-[12px] font-semibold text-ink">Demo accounts</p>
+              <Badge variant="secondary">Password: demo1234</Badge>
+            </div>
+            <div className="divide-y divide-hairline border-y border-hairline">
               {DEMO_USERS.map((user) => (
                 <Button
                   key={user.username}
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start gap-3 text-sm",
-                    selectedDemo?.username === user.username && "bg-primary/10 border-primary"
-                  )}
+                  type="button"
+                  variant="ghost"
+                  className={`h-auto min-h-11 w-full justify-between rounded-none px-2 py-2 text-left ${
+                    selectedDemo?.username === user.username ? "bg-primary/10 text-primary" : "text-ink"
+                  }`}
                   onClick={() => handleDemoLogin(user)}
                   disabled={loading}
                 >
-                  {user.label}
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-semibold">{user.role}</span>
+                    <span className="block truncate text-[12px] text-ink-muted">{user.label}</span>
+                  </span>
+                  {selectedDemo?.username === user.username && <span className="text-[12px] text-primary">Signing in</span>}
                 </Button>
               ))}
             </div>
           </div>
         </CardContent>
       </Card>
-    </div>
+    </main>
   )
 }
 
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="flex items-center justify-center h-64 text-muted-foreground">
+      <main className="flex min-h-svh items-center justify-center bg-surface-1 px-4 py-8">
+        <Card className="w-full max-w-[420px] rounded-[8px] border-hairline">
+          <CardContent className="flex h-64 items-center justify-center text-ink-muted">
             Loading…
           </CardContent>
         </Card>
-      </div>
+      </main>
     }>
       <LoginForm />
     </Suspense>

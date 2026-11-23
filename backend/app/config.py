@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     )
 
     # Core
-    app_name: str = "Aushadhi Setu API"
+    app_name: str = "Aushad Saathi API"
     environment: str = "development"
     debug: bool = True
 
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # Postgres URI with the ``+psycopg`` driver. For Supabase use the
     # "Connection pooling" (Transaction/Session) URI:
     #   postgresql+psycopg://postgres.<ref>:<pw>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
-    database_url: str = "postgresql+psycopg://aushadhi:aushadhi_dev@localhost:5432/aushadhi_setu"
+    database_url: str = "postgresql+psycopg://aushad:aushad_dev@localhost:5432/aushad_saathi"
 
     # Keep pools small for Supabase free tier; recycle to survive idle expiry.
     db_pool_size: int = 5

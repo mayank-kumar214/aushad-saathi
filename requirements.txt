@@ -1,5 +1,5 @@
 # =============================================================================
-# Aushadhi Setu — Unified Project Requirements
+# Aushad Saathi — Unified Project Requirements
 # Predictive intelligence & redistribution for India's public health drug supply chain
 #
 # Install all dependencies into the shared virtual environment:

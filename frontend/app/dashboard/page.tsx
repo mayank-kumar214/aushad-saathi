@@ -1,14 +1,17 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StockHeatChart, StockHeatTable } from "@/components/charts/stock-heat"
-import { Package, AlertTriangle, TrendingUp, TrendingDown, Truck, Brain, Users, MapPin, Mic } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { AlertTriangle, Brain, Truck, Users, Mic, MapPin } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -19,316 +22,255 @@ async function fetchJson<T>(url: string): Promise<T> {
   })
   if (!res.ok) throw new Error(`Failed to fetch ${url}`)
   const data = await res.json()
-  // Backend returns envelope { data: ..., total: ... } - unwrap data field
   return data.data ?? data
 }
 
 export default function DashboardPage() {
-  const { data: overview, isLoading: overviewLoading } = useQuery({
+  const [currentRole, setCurrentRole] = React.useState("")
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canApprove = ["district_officer", "state_officer", "national_policymaker"].includes(currentRole)
+  const canManage = ["district_officer", "state_officer", "national_policymaker"].includes(currentRole)
+  const canViewMap = ["state_officer", "national_policymaker"].includes(currentRole)
+
+  const overviewQuery = useQuery({
     queryKey: ["overview"],
     queryFn: () => fetchJson<any>("/dashboards/overview"),
   })
-
-  const { data: stockHeat, isLoading: heatLoading } = useQuery({
+  const heatQuery = useQuery({
     queryKey: ["stock-heat"],
     queryFn: () => fetchJson<any[]>("/dashboards/stock-heat"),
   })
-
-  const { data: trends, isLoading: trendsLoading } = useQuery({
-    queryKey: ["trends"],
-    queryFn: () => fetchJson<any[]>("/dashboards/trends"),
-  })
-
-  const { data: alerts = [] } = useQuery({
+  const alertsQuery = useQuery({
     queryKey: ["alerts"],
-    queryFn: () => fetchJson<any[]>("/alerts").then(r => r ?? []),
+    queryFn: () => fetchJson<any[]>("/alerts").then((result) => result ?? []),
+  })
+  const transfersQuery = useQuery({
+    queryKey: ["pending-transfers"],
+    queryFn: () => fetchJson<any[]>("/transfers?status=PROPOSED&limit=20"),
   })
 
-  const criticalAlerts = alerts?.filter(a => a.severity === "CRITICAL")?.length || 0
-  const highAlerts = alerts?.filter(a => a.severity === "HIGH")?.length || 0
-  const totalAlerts = alerts?.length || 0
+  const alerts = Array.isArray(alertsQuery.data) ? alertsQuery.data : []
+  const stockHeat = Array.isArray(heatQuery.data) ? heatQuery.data : []
+  const transfers = Array.isArray(transfersQuery.data) ? transfersQuery.data : []
+  const overview = overviewQuery.data
 
   const statCards = [
-    {
-      label: "Facilities Monitored",
-      value: overview?.total_facilities || 0,
-      icon: Package,
-      trend: null,
-    },
-    {
-      label: "Critical Alerts",
-      value: criticalAlerts,
-      icon: AlertTriangle,
-      trend: null,
-      variant: "destructive" as const,
-    },
-    {
-      label: "High Alerts",
-      value: highAlerts,
-      icon: TrendingUp,
-      trend: null,
-      variant: "warning" as const,
-    },
-    {
-      label: "Total Medicines",
-      value: overview?.total_medicines || 0,
-      icon: Brain,
-      trend: null,
-    },
+    { label: "Facilities monitored", value: overview?.total_facilities || 0 },
+    { label: "Critical alerts", value: alerts.filter((alert: any) => alert.severity === "CRITICAL").length },
+    { label: "High alerts", value: alerts.filter((alert: any) => alert.severity === "HIGH").length },
+    { label: "Total medicines", value: overview?.total_medicines || 0 },
   ]
 
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Dashboard</h1>
-            <p className="text-sm text-muted-foreground">Real-time supply chain overview</p>
+            <h1 className="carbon-display-md text-[32px]">Dashboard</h1>
+            <p className="text-[14px] text-ink-muted">Real-time supply chain overview</p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm">
-              <Truck className="h-4 w-4 mr-2" />
-              View Transfers
-            </Button>
-            <Button variant="outline" size="sm">
-              <Brain className="h-4 w-4 mr-2" />
-              Run Forecast
-            </Button>
+          <div className="flex flex-wrap gap-2">
+            {canManage && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/transfers"><Truck className="mr-2 h-4 w-4" />View transfers</Link>
+              </Button>
+            )}
+            {canManage && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/forecasts"><Brain className="mr-2 h-4 w-4" />Run forecast</Link>
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* KPI Stats */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCards.map((stat, i) => (
-            <Card key={i} className={cn(stat.variant === "destructive" && "border-destructive/30")}>
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <p className="text-3xl font-bold data-num mt-1">{stat.value}</p>
+        {/* 1. Alert queue */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Alert queue</CardTitle>
+            <SourceBadge source="DERIVED" />
+          </CardHeader>
+          <CardContent>
+            {alertsQuery.isLoading ? (
+              <div className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
+            ) : alertsQuery.isError ? (
+              <EmptyState title="Could not load alerts" description="The alert service returned an error." />
+            ) : alerts.length > 0 ? (
+              <div className="divide-y divide-hairline border-y border-hairline">
+                {alerts.slice(0, 8).map((alert: any) => (
+                  <div key={alert.id} className="flex items-start gap-3 py-3">
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-error" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={alert.severity === "CRITICAL" ? "destructive" : alert.severity === "HIGH" ? "warning" : "secondary"}>
+                          {alert.severity}
+                        </Badge>
+                        <p className="text-[14px] font-semibold text-ink">{alert.alert_type?.replace("_", " ")}</p>
+                      </div>
+                      <p className="mt-1 truncate text-[14px] text-ink-muted">{alert.message}</p>
+                      <p className="mt-1 text-[12px] text-ink-muted">
+                        {alert.facility_code || alert.district_name || "System"} · {new Date(alert.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <Button asChild variant="ghost" size="sm"><Link href="/alerts">View</Link></Button>
                   </div>
-                  <div className={cn(
-                    "p-2 rounded-lg",
-                    stat.variant === "destructive" && "bg-destructive/10",
-                    stat.variant === "warning" && "bg-amber-100",
-                    !stat.variant && "bg-primary/10"
-                  )}>
-                    <stat.icon className={cn(
-                      "h-5 w-5",
-                      stat.variant === "destructive" && "text-destructive",
-                      stat.variant === "warning" && "text-amber-600",
-                      !stat.variant && "text-primary"
-                    )} />
-                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="No open alerts" description="No active supply alerts are in the current scope." action={<Button asChild variant="outline"><Link href="/alerts">View alerts</Link></Button>} />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 2. Pending approvals */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Pending approvals</CardTitle>
+            <SourceBadge source="OPERATIONAL" />
+          </CardHeader>
+          <CardContent>
+            {canApprove ? (
+              transfersQuery.isLoading ? (
+                <div className="space-y-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+              ) : transfersQuery.isError ? (
+                <EmptyState title="Could not load approvals" description="The transfer service returned an error." />
+              ) : transfers.length > 0 ? (
+                <div className="divide-y divide-hairline border-y border-hairline">
+                  {transfers.slice(0, 6).map((transfer: any) => (
+                    <div key={transfer.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-[14px] font-semibold">{transfer.from_facility_code} → {transfer.to_facility_code}</p>
+                        <p className="text-[12px] text-ink-muted">{transfer.medicine_code} · {transfer.quantity.toLocaleString()} units</p>
+                      </div>
+                      <Button asChild variant="outline" size="sm"><Link href="/transfers">Review</Link></Button>
+                    </div>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ) : (
+                <EmptyState title="No pending approvals" description="No proposed transfers need review." />
+              )
+            ) : (
+              <EmptyState title="Approval permission required" description="Transfer approval is available to district and state officers." />
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Main grid */}
+        {/* 3. Map summary */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Facility stock map</CardTitle>
+            <SourceBadge source="SIMULATED" />
+          </CardHeader>
+          <CardContent>
+            {heatQuery.isLoading ? (
+              <Skeleton className="h-48 w-full" />
+            ) : heatQuery.isError ? (
+              <EmptyState title="Could not load map data" description="The facility stock service returned an error." />
+            ) : canViewMap ? (
+              stockHeat.length > 0 ? (
+                <StockHeatChart data={stockHeat.map((facility: any) => ({
+                  facility: facility.facility_code,
+                  stockLevel: facility.days_of_cover !== null ? Math.min(100, Math.max(0, (facility.days_of_cover / 30) * 100)) : 0,
+                  color: facility.days_of_cover === null ? "var(--ink-muted)" : facility.days_of_cover <= 7 ? "var(--error)" : facility.days_of_cover <= 14 ? "var(--warning)" : "var(--success)",
+                }))} />
+              ) : (
+                <EmptyState title="No facility map data" description="No stock locations are available for this scope." />
+              )
+            ) : (
+              <EmptyState title="Map permission required" description="The facility map is available to state and national roles." />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 4. KPI strip */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>KPI summary</CardTitle>
+            <SourceBadge source="DERIVED" />
+          </CardHeader>
+          <CardContent>
+            {overviewQuery.isLoading ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-24 w-full" />)}</div>
+            ) : overviewQuery.isError ? (
+              <EmptyState title="Could not load KPI summary" description="The dashboard service returned an error." />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {statCards.map((stat) => (
+                  <Card key={stat.label} className="rounded-[8px]">
+                    <CardContent className="p-4">
+                      <p className="text-[14px] text-ink-muted">{stat.label}</p>
+                      <p className="mt-1 text-[32px] font-normal tabular-nums text-ink">{stat.value}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          {/* Left column */}
-          <div className="space-y-6">
-            {/* Stock Heatmap */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Stock Health by Facility</CardTitle>
-                <Badge variant="info">SIMULATED</Badge>
-              </CardHeader>
-              <CardContent>
-                {heatLoading ? (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">Loading...</div>
-                ) : stockHeat ? (
-                  <StockHeatChart data={stockHeat.map((f: any) => ({
-                    facility: f.facility_code,
-                    stockLevel: f.days_of_cover !== null ? Math.min(100, Math.max(0, (f.days_of_cover / 30) * 100)) : 0,
-                    color: f.days_of_cover === null ? "#94a3b8" :
-                      f.days_of_cover <= 0 ? "#c0392b" :
-                      f.days_of_cover <= 7 ? "#c77700" :
-                      f.days_of_cover <= 14 ? "#0e7490" : "#1a7f4b",
-                  }))} />
-                ) : (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">No data</div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Stock Heat Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Facility Stock Details</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {heatLoading ? (
-                  <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-                ) : stockHeat ? (
-                  <StockHeatTable data={stockHeat} />
-                ) : (
-                  <div className="h-64 flex items-center justify-center text-muted-foreground">No data</div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Trends */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Dispense & Receipt Trends (30 days)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {trendsLoading ? (
-                  <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-                ) : trends ? (
-                  <TrendsChart data={trends} />
-                ) : (
-                  <div className="h-64 flex items-center justify-center text-muted-foreground">No data</div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Right column */}
-          <div className="space-y-6">
-            {/* Recent Alerts */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Recent Alerts</CardTitle>
-                <Badge variant={criticalAlerts > 0 ? "destructive" : highAlerts > 0 ? "warning" : "success"}>
-                  {totalAlerts} total
-                </Badge>
-              </CardHeader>
-              <CardContent>
-                {alerts && alerts.length > 0 ? (
-                  <div className="space-y-3 max-h-96 overflow-y-auto">
-                    {alerts.slice(0, 10).map((alert: any) => (
-                      <AlertRow key={alert.id} alert={alert} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-8">No alerts</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <QuickAction icon={Mic} label="Log Voice Report" href="/voice" desc="ASHA / Pharmacist" />
-                <QuickAction icon={Truck} label="Propose Transfer" href="/transfers" desc="District Officer+" />
-                <QuickAction icon={Brain} label="Run Forecast" href="/forecasts" desc="District Officer+" />
-                <QuickAction icon={Users} label="Log Footfall" href="/operational" desc="All roles" />
-                <QuickAction icon={MapPin} label="View Facility Map" href="/map" desc="State/National" />
-              </CardContent>
-            </Card>
-
-            {/* System Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle>System Status</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <StatusRow label="Backend API" status="healthy" detail="v0.1.0" />
-                <StatusRow label="AI Engine" status="healthy" detail="StatsForecast + OR-Tools" />
-                <StatusRow label="Voice Engine" status="healthy" detail="Whisper + Gemini + edge-tts" />
-                <StatusRow label="Database" status="healthy" detail="Supabase PostgreSQL 17.6" />
-                <StatusRow label="Cache" status="healthy" detail="Upstash Redis" />
-                <StatusRow label="WebSocket" status="healthy" detail="Real-time fan-out active" />
-              </CardContent>
-            </Card>
-          </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Facility stock details</CardTitle>
+              <SourceBadge source="SIMULATED" />
+            </CardHeader>
+            <CardContent>
+              {heatQuery.isLoading ? <Skeleton className="h-64 w-full" /> :
+                heatQuery.isError ? <EmptyState title="Could not load facility stock" description="The stock service returned an error." /> :
+                stockHeat.length > 0 ? <StockHeatTable data={stockHeat} /> :
+                <EmptyState title="No facility stock data" description="No records are available in the current scope." />}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Quick actions</CardTitle></CardHeader>
+            <CardContent className="space-y-2">
+              {["pharmacist", "asha"].includes(currentRole) && (
+                <QuickAction icon={Mic} label="Log voice report" href="/voice" description="Permitted role" />
+              )}
+              {canManage && (
+                <QuickAction icon={Truck} label="Review transfers" href="/transfers" description="District officer+" />
+              )}
+              {canManage && (
+                <QuickAction icon={Brain} label="Run forecast" href="/forecasts" description="District officer+" />
+              )}
+              {currentRole && (
+                <QuickAction icon={Users} label="Log footfall" href="/operational" description="Permitted scope" />
+              )}
+              {canViewMap && (
+                <QuickAction icon={MapPin} label="View facility map" href="/map" description="State/national" />
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AppShell>
   )
 }
 
-function AlertRow({ alert }: { alert: any }) {
-  const severityColors = {
-    CRITICAL: "status-danger",
-    HIGH: "status-warning",
-    MEDIUM: "status-info",
-    LOW: "status-success",
-    INFO: "status-neutral",
-  }
-
+function QuickAction({
+  icon: Icon,
+  label,
+  href,
+  description,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  href: string
+  description: string
+}) {
   return (
-    <div className="flex items-start gap-3 p-3 rounded-md bg-muted/30">
-      <span className={cn("status-pill", severityColors[alert.severity as keyof typeof severityColors] || "status-neutral")}>
-        {alert.severity}
+    <Link href={href} className="flex min-h-12 items-center gap-3 border border-hairline px-3 py-2 text-ink hover:bg-surface-1">
+      <Icon className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold">{label}</span>
+        <span className="block text-[12px] text-ink-muted">{description}</span>
       </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">{alert.alert_type}</p>
-        <p className="text-xs text-muted-foreground truncate">{alert.message}</p>
-        <p className="text-[11px] text-muted-foreground mt-1">
-          {alert.facility_code || alert.district_name || "System"} · {new Date(alert.created_at).toLocaleString()}
-        </p>
-      </div>
-      {alert.status === "OPEN" && (
-        <Button variant="ghost" size="sm" className="h-auto px-2 py-1">
-          Acknowledge
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function QuickAction({ icon: Icon, label, href, desc }: { icon: any; label: string; href: string; desc: string }) {
-  return (
-    <a href={href} className="flex items-center gap-3 p-3 rounded-md border border-border hover:bg-muted/50 transition-colors">
-      <Icon className="h-5 w-5 text-muted-foreground" />
-      <div>
-        <p className="text-sm font-medium">{label}</p>
-        <p className="text-[11px] text-muted-foreground">{desc}</p>
-      </div>
-    </a>
-  )
-}
-
-function StatusRow({ label, status, detail }: { label: string; status: "healthy" | "degraded" | "down"; detail: string }) {
-  const statusConfig = {
-    healthy: { color: "text-green-600 dark:text-green-400", bg: "bg-green-100 dark:bg-green-900/30", dot: "bg-green-500" },
-    degraded: { color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-100 dark:bg-amber-900/30", dot: "bg-amber-500" },
-    down: { color: "text-red-600 dark:text-red-400", bg: "bg-red-100 dark:bg-red-900/30", dot: "bg-red-500" },
-  }
-  const cfg = statusConfig[status]
-
-  return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <span className={cn("h-2 w-2 rounded-full", cfg.dot)} />
-        <span className="text-sm font-medium">{label}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className={cn("status-pill text-[11px] px-2 py-0.5", cfg.bg, cfg.color)}>
-          {status}
-        </span>
-        <span className="text-xs text-muted-foreground">{detail}</span>
-      </div>
-    </div>
-  )
-}
-
-function TrendsChart({ data }: { data: any[] }) {
-  // Simple line chart using recharts
-  const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } = require("recharts")
-
-  return (
-    <div className="h-64">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} />
-          <Tooltip />
-          <Legend />
-          <Line type="monotone" dataKey="total_dispensed" stroke="#c0392b" strokeWidth={2} dot={false} name="Dispensed" />
-          <Line type="monotone" dataKey="total_received" stroke="#1a7f4b" strokeWidth={2} dot={false} name="Received" />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    </Link>
   )
 }

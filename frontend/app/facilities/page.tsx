@@ -5,149 +5,74 @@ import { useQuery } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
-import { Building2, Search, MapPin } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Building2, Search } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
-
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+async function fetchJson<T>(url: string): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
-    ...options,
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
-  }
-  return res.json()
+  const response = await fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+  return response.json()
 }
-
-const TYPE_OPTIONS = ["DW", "CHC", "PHC", "SDH"]
-const STATUS_OPTIONS = ["OPERATIONAL", "DEGRADED", "CLOSED"]
 
 export default function FacilitiesPage() {
   const [search, setSearch] = React.useState("")
   const [typeFilter, setTypeFilter] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("")
-
-  const { data: facilities, isLoading } = useQuery({
+  const facilitiesQuery = useQuery({
     queryKey: ["facilities"],
-    queryFn: () => fetchJson<{ data: any[]; total: number }>("/facilities")
-      .then(r => r ?? { data: [], total: 0 }),
+    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result ?? { data: [] }),
   })
-
-  const filtered = React.useMemo(() => {
-    const list = facilities?.data || []
-    const q = search.trim().toLowerCase()
-    return list.filter(f =>
-      (!typeFilter || f.facility_type === typeFilter) &&
-      (!statusFilter || f.operational_status === statusFilter) &&
-      (!q || f.name.toLowerCase().includes(q) || f.facility_code.toLowerCase().includes(q) ||
-        (f.district && f.district.toLowerCase().includes(q)))
-    )
-  }, [facilities, search, typeFilter, statusFilter])
+  const facilities = facilitiesQuery.data?.data ?? []
+  const filtered = facilities.filter((facility) =>
+    (!typeFilter || facility.facility_type === typeFilter) &&
+    (!statusFilter || facility.operational_status === statusFilter) &&
+    (!search.trim() || `${facility.name} ${facility.facility_code} ${facility.district || ""}`.toLowerCase().includes(search.trim().toLowerCase()))
+  )
 
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold">Facilities</h1>
-            <p className="text-sm text-muted-foreground">Directory, staffing, and operational status across the network</p>
-          </div>
-          <Badge variant="secondary">{facilities?.data?.length || 0} total</Badge>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h1 className="carbon-display-md text-[32px]">Facilities</h1><p className="text-[14px] text-ink-muted">Facility directory and operational status</p></div>
+          <div className="flex items-center gap-2"><SourceBadge source="OFFICIAL" /><Badge variant="secondary">{filtered.length} facilities</Badge></div>
         </div>
-
-        {/* Filters */}
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search name, code, district..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
-              </div>
-              <div className="space-y-2 w-full sm:w-48">
-                <Label htmlFor="type_filter">Facility Type</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger><SelectValue placeholder="All types" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All types</SelectItem>
-                    {TYPE_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2 w-full sm:w-48">
-                <Label htmlFor="status_filter">Operational Status</Label>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger><SelectValue placeholder="All statuses" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All statuses</SelectItem>
-                    {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s.replace("_", " ")}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+          <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row">
+            <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" /><Input className="pl-10" placeholder="Search name, code, district" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+            <Select value={typeFilter} onValueChange={setTypeFilter}><SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="All types" /></SelectTrigger><SelectContent><SelectItem value="">All types</SelectItem>{["DW", "CHC", "PHC", "SDH"].map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent></Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="All status" /></SelectTrigger><SelectContent><SelectItem value="">All status</SelectItem>{["OPERATIONAL", "DEGRADED", "CLOSED"].map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}</SelectContent></Select>
           </CardContent>
         </Card>
-
-        {/* Table */}
         <Card>
+          <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Facility list</CardTitle><SourceBadge source="OFFICIAL" /></CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
-            ) : filtered.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Facility</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>District / State</TableHead>
-                    <TableHead>Block</TableHead>
-                    <TableHead className="text-right">Beds</TableHead>
-                    <TableHead className="text-right">Medicines</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-24">Details</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((f: any, i: number) => (
-                    <TableRow key={f.id} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{f.name}</p>
-                          <p className="text-xs font-mono text-muted-foreground">{f.facility_code}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell><Badge variant="outline">{f.facility_type}</Badge></TableCell>
-                      <TableCell>
-                        <p className="text-sm">{f.district || "—"}</p>
-                        <p className="text-xs text-muted-foreground">{f.state_code || ""}</p>
-                      </TableCell>
-                      <TableCell className="text-sm">{f.block || "—"}</TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">{f.beds_total ?? "—"}</TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">{f.medicines_tracked}</TableCell>
-                      <TableCell>
-                        <Badge variant={
-                          f.operational_status === "OPERATIONAL" ? "success" :
-                          f.operational_status === "DEGRADED" ? "warning" : "destructive"
-                        }>{f.operational_status.replace("_", " ")}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <FacilityDetails facility={f} />
-                      </TableCell>
-                    </TableRow>
+            {facilitiesQuery.isLoading ? <div className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> :
+              facilitiesQuery.isError ? <EmptyState title="Could not load facilities" description="The facility service returned an error." /> :
+              filtered.length > 0 ? (
+                <div className="divide-y divide-hairline border-y border-hairline">
+                  {filtered.map((facility: any) => (
+                    <div key={facility.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2"><Building2 className="h-4 w-4 text-primary" /><p className="text-[16px] font-semibold">{facility.name}</p><Badge variant="outline">{facility.facility_type}</Badge></div>
+                        <p className="mt-1 text-[12px] text-ink-muted">{facility.facility_code} · {facility.district || "District unavailable"} · {facility.state_code || ""}</p>
+                        <p className="mt-1 text-[12px] text-ink-muted">{facility.beds_total ?? "—"} beds · {facility.medicines_tracked ?? 0} medicines tracked</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 sm:justify-end">
+                        <Badge variant={facility.operational_status === "OPERATIONAL" ? "success" : facility.operational_status === "DEGRADED" ? "warning" : "destructive"}>{facility.operational_status || "UNKNOWN"}</Badge>
+                        <FacilityDetails facility={facility} />
+                      </div>
+                    </div>
                   ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">No facilities match the current filters</div>
-            )}
+                </div>
+              ) : <EmptyState title="No facilities match" description="Clear or change the current filters." />}
           </CardContent>
         </Card>
       </div>
@@ -158,63 +83,17 @@ export default function FacilitiesPage() {
 function FacilityDetails({ facility }: { facility: any }) {
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" title="View details">
-          <Building2 className="h-4 w-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{facility.name}</DialogTitle>
-          <DialogDescription className="font-mono">{facility.facility_code} · {facility.facility_type}</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">District</p>
-            <p className="font-medium">{facility.district || "—"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">State</p>
-            <p className="font-medium">{facility.state_code || "—"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Block</p>
-            <p className="font-medium">{facility.block || "—"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Status</p>
-            <p className="font-medium">{facility.operational_status?.replace("_", " ")}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Beds</p>
-            <p className="font-medium font-mono">{facility.beds_total ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Medicines tracked</p>
-            <p className="font-medium font-mono">{facility.medicines_tracked}</p>
-          </div>
-          <div className="col-span-2">
-            <p className="text-xs text-muted-foreground">Coordinates</p>
-            <p className="font-medium font-mono">
-              {facility.latitude?.toFixed(5)}, {facility.longitude?.toFixed(5)}
-            </p>
-          </div>
-        </div>
-        {facility.staff && facility.staff.length > 0 && (
-          <div>
-            <p className="text-xs text-muted-foreground mb-2">Staff ({facility.staff.length})</p>
-            <div className="space-y-1">
-              {facility.staff.map((s: any) => (
-                <div key={s.id} className="flex items-center justify-between text-sm border-b border-border last:border-0 pb-1">
-                  <span className="font-medium">{s.full_name}</span>
-                  <span className="text-xs text-muted-foreground">{s.staff_category} · {s.shift}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3" /> Coordinates are recorded from the facility register
+      <DialogTrigger asChild><Button variant="outline" size="sm">Details</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{facility.name}</DialogTitle><DialogDescription>{facility.facility_code} · {facility.facility_type}</DialogDescription></DialogHeader>
+        <div className="grid grid-cols-2 gap-4 text-[14px]">
+          <div><p className="text-ink-muted">District</p><p className="font-semibold">{facility.district || "—"}</p></div>
+          <div><p className="text-ink-muted">State</p><p className="font-semibold">{facility.state_code || "—"}</p></div>
+          <div><p className="text-ink-muted">Block</p><p className="font-semibold">{facility.block || "—"}</p></div>
+          <div><p className="text-ink-muted">Beds</p><p className="font-semibold">{facility.beds_total ?? "—"}</p></div>
+          <div><p className="text-ink-muted">Medicines tracked</p><p className="font-semibold">{facility.medicines_tracked ?? 0}</p></div>
+          <div><p className="text-ink-muted">Status</p><p className="font-semibold">{facility.operational_status || "—"}</p></div>
+          <div className="col-span-2"><SourceBadge source="OFFICIAL" /></div>
         </div>
       </DialogContent>
     </Dialog>

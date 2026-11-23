@@ -11,8 +11,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { Truck, Plus, Search, Filter, ArrowRight, Package, MapPin, Clock } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Truck, Plus, ArrowRight, Package } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -48,10 +50,14 @@ const priorityColor = (p: string) => ({
 
 export default function TransfersPage() {
   const queryClient = useQueryClient()
+  const [currentRole, setCurrentRole] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("")
   const [page, setPage] = React.useState(1)
   const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [editTransfer, setEditTransfer] = React.useState<any>(null)
+  const [rejectTransfer, setRejectTransfer] = React.useState<any>(null)
+  const [rejectReason, setRejectReason] = React.useState("")
+  const [rejectError, setRejectError] = React.useState("")
+  const [detailTransfer, setDetailTransfer] = React.useState<any>(null)
   const [proposeForm, setProposeForm] = React.useState({
     from_facility_code: "",
     to_facility_code: "",
@@ -60,6 +66,16 @@ export default function TransfersPage() {
     priority: "MEDIUM",
     reason: "",
   })
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canApproveOrReject = ["district_officer", "state_officer"].includes(currentRole)
+  const canPerformOperations = ["pharmacist", "district_officer", "state_officer"].includes(currentRole)
 
   const { data: transfers, isLoading } = useQuery({
     queryKey: ["transfers", statusFilter, page],
@@ -87,9 +103,17 @@ export default function TransfersPage() {
   })
 
   const actionMutation = useMutation({
-    mutationFn: ({ id, action }: { id: number; action: string }) =>
-      fetchJson(`/transfers/${id}/${action}`, { method: "POST" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["transfers"] }),
+    mutationFn: ({ id, action, body }: { id: number; action: string; body?: any }) =>
+      fetchJson(`/transfers/${id}/${action}`, {
+        method: "POST",
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transfers"] })
+      setRejectTransfer(null)
+      setRejectReason("")
+      setRejectError("")
+    },
   })
 
   const handlePropose = (e: React.FormEvent<HTMLFormElement>) => {
@@ -112,6 +136,25 @@ export default function TransfersPage() {
   const statusOptions = ["PROPOSED", "APPROVED", "DISPATCHED", "IN_TRANSIT", "DELIVERED", "REJECTED", "CANCELLED"]
   const priorityOptions = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
+  const openRejectDialog = (transfer: any) => {
+    setRejectTransfer(transfer)
+    setRejectReason("")
+    setRejectError("")
+  }
+
+  const submitReject = () => {
+    const reason = rejectReason.trim()
+    if (!reason) {
+      setRejectError("A rejection reason is required.")
+      return
+    }
+    actionMutation.mutate({
+      id: rejectTransfer.id,
+      action: "rejected",
+      body: { action: "REJECTED", note: reason },
+    })
+  }
+
   return (
     <AppShell>
       <div className="space-y-6">
@@ -119,7 +162,7 @@ export default function TransfersPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold">Transfers</h1>
-            <p className="text-sm text-muted-foreground">Inter-facility stock redistribution</p>
+            <p className="text-sm text-ink-muted">Inter-facility stock redistribution</p>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
@@ -246,11 +289,28 @@ export default function TransfersPage() {
             <Badge variant="secondary">{transfers?.total || 0} total</Badge>
           </CardHeader>
           <CardContent>
+            {actionMutation.isError && (
+              <div role="alert" className="mb-4 border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
+                {actionMutation.error instanceof Error ? actionMutation.error.message : "Transfer action failed"}
+              </div>
+            )}
+            {!canApproveOrReject && ["district_officer", "state_officer"].every(role => role !== currentRole) && currentRole && (
+              <p className="mb-4 text-[14px] text-ink-muted">
+                Approval and rejection are restricted to district and state officers.
+              </p>
+            )}
             {isLoading ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
+              <div className="space-y-3" aria-label="Loading transfers">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
             ) : transfers && transfers.data.length > 0 ? (
               <>
-                <div className="overflow-auto">
+                <div className="mb-3 flex items-center justify-end">
+                  <SourceBadge source="OPERATIONAL" />
+                </div>
+                <div className="hidden overflow-auto md:block">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -267,12 +327,12 @@ export default function TransfersPage() {
                     </TableHeader>
                     <TableBody>
                       {transfers.data.map((t: any, i: number) => (
-                        <TableRow key={t.id} className={i % 2 === 0 ? "bg-muted/30" : ""}>
+                        <TableRow key={t.id} className={i % 2 === 0 ? "bg-surface-1" : ""}>
                           <TableCell className="font-mono text-xs">#{t.id}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2 text-sm">
-                              <span className="font-medium">{t.from_facility_code}</span>
-                              <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                              <span className="font-semibold">{t.from_facility_code}</span>
+                              <ArrowRight className="h-3 w-3 text-ink-muted" />
                               <span>{t.to_facility_code}</span>
                             </div>
                           </TableCell>
@@ -287,64 +347,65 @@ export default function TransfersPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="max-w-xs truncate">{t.reason}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
+                          <TableCell className="text-xs text-ink-muted">
                             {new Date(t.created_at).toLocaleString()}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
                               {t.status === "PROPOSED" && (
                                 <>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => actionMutation.mutate({ id: t.id, action: "approve" })}
-                                    disabled={actionMutation.isPending}
-                                    title="Approve"
-                                  >
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => actionMutation.mutate({ id: t.id, action: "cancel" })}
-                                    disabled={actionMutation.isPending}
-                                    title="Cancel"
-                                  >
-                                    <XCircle className="h-4 w-4 text-red-600" />
-                                  </Button>
+                                  {canApproveOrReject ? (
+                                    <>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => actionMutation.mutate({ id: t.id, action: "approved" })}
+                                        disabled={actionMutation.isPending}
+                                      >
+                                        Approve
+                                      </Button>
+                                      <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        onClick={() => openRejectDialog(t)}
+                                        disabled={actionMutation.isPending}
+                                      >
+                                        Reject
+                                      </Button>
+                                    </>
+                                  ) : (
+                                    <span className="text-[12px] text-ink-muted">Approval restricted</span>
+                                  )}
                                 </>
                               )}
-                              {t.status === "APPROVED" && (
+                              {t.status === "APPROVED" && canPerformOperations && (
                                 <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => actionMutation.mutate({ id: t.id, action: "dispatch" })}
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => actionMutation.mutate({ id: t.id, action: "dispatched" })}
                                   disabled={actionMutation.isPending}
-                                  title="Dispatch"
                                 >
-                                  <Truck className="h-4 w-4 text-blue-600" />
+                                  <Truck className="mr-2 h-4 w-4" /> Dispatch
                                 </Button>
                               )}
-                              {t.status === "DISPATCHED" && (
+                              {t.status === "DISPATCHED" && canPerformOperations && (
                                 <Button
-                                  variant="ghost"
-                                  size="icon"
+                                  variant="outline"
+                                  size="sm"
                                   onClick={() => actionMutation.mutate({ id: t.id, action: "in_transit" })}
                                   disabled={actionMutation.isPending}
-                                  title="Mark In Transit"
                                 >
-                                  <ArrowRight className="h-4 w-4 text-amber-600" />
+                                  <ArrowRight className="mr-2 h-4 w-4" /> In transit
                                 </Button>
                               )}
-                              {t.status === "IN_TRANSIT" && (
+                              {t.status === "IN_TRANSIT" && canPerformOperations && (
                                 <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => actionMutation.mutate({ id: t.id, action: "deliver" })}
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => actionMutation.mutate({ id: t.id, action: "delivered" })}
                                   disabled={actionMutation.isPending}
-                                  title="Mark Delivered"
                                 >
-                                  <Package className="h-4 w-4 text-green-600" />
+                                  <Package className="mr-2 h-4 w-4" /> Delivered
                                 </Button>
                               )}
                               {t.status === "DELIVERED" && (
@@ -353,6 +414,9 @@ export default function TransfersPage() {
                               {t.status === "CANCELLED" && (
                                 <Badge variant="secondary">Cancelled</Badge>
                               )}
+                              <Button variant="ghost" size="sm" onClick={() => setDetailTransfer(t)}>
+                                Details
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -360,9 +424,73 @@ export default function TransfersPage() {
                     </TableBody>
                   </Table>
                 </div>
+                <div className="space-y-3 md:hidden">
+                  {transfers.data.map((t: any) => (
+                    <Card key={t.id} className="bg-canvas">
+                      <CardContent className="space-y-3 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="text-[12px] text-ink-muted">#{t.id} · {t.medicine_code}</p>
+                            <p className="mt-1 text-[16px] font-semibold text-ink">
+                              {t.from_facility_code} <ArrowRight className="inline h-4 w-4" /> {t.to_facility_code}
+                            </p>
+                          </div>
+                          <Badge variant={statusColor(t.status) as any}>{t.status.replace("_", " ")}</Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={priorityColor(t.priority) as any}>{t.priority}</Badge>
+                          <span className="text-[14px] text-ink">{t.quantity.toLocaleString()} units</span>
+                        </div>
+                        <p className="text-[14px] text-ink-muted">{t.reason || "No reason provided"}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {t.status === "PROPOSED" && canApproveOrReject && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="flex-1"
+                                onClick={() => actionMutation.mutate({ id: t.id, action: "approved" })}
+                                disabled={actionMutation.isPending}
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                className="flex-1"
+                                onClick={() => openRejectDialog(t)}
+                                disabled={actionMutation.isPending}
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                          {t.status === "APPROVED" && canPerformOperations && (
+                            <Button variant="outline" size="sm" onClick={() => actionMutation.mutate({ id: t.id, action: "dispatched" })}>
+                              <Truck className="mr-2 h-4 w-4" /> Dispatch
+                            </Button>
+                          )}
+                          {t.status === "DISPATCHED" && canPerformOperations && (
+                            <Button variant="outline" size="sm" onClick={() => actionMutation.mutate({ id: t.id, action: "in_transit" })}>
+                              <ArrowRight className="mr-2 h-4 w-4" /> In transit
+                            </Button>
+                          )}
+                          {t.status === "IN_TRANSIT" && canPerformOperations && (
+                            <Button variant="outline" size="sm" onClick={() => actionMutation.mutate({ id: t.id, action: "delivered" })}>
+                              <Package className="mr-2 h-4 w-4" /> Delivered
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="sm" onClick={() => setDetailTransfer(t)}>
+                            Details
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
                 {/* Pagination */}
                 <div className="flex items-center justify-between mt-4">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-ink-muted">
                     Showing {((page - 1) * 20) + 1} to {Math.min(page * 20, transfers.total)} of {transfers.total}
                   </p>
                   <div className="flex gap-2">
@@ -372,10 +500,94 @@ export default function TransfersPage() {
                 </div>
               </>
             ) : (
-              <div className="text-center py-12 text-muted-foreground">No transfer proposals found</div>
+              <EmptyState
+                title="No transfer proposals"
+                description={statusFilter ? `No transfers match ${statusFilter}.` : "There are no transfers in the current scope."}
+                action={canApproveOrReject ? <Button variant="outline" onClick={() => setStatusFilter("")}>Clear filter</Button> : undefined}
+              />
             )}
           </CardContent>
         </Card>
+
+        <Dialog open={Boolean(rejectTransfer)} onOpenChange={(open) => { if (!open) setRejectTransfer(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Reject transfer</DialogTitle>
+              <DialogDescription>
+                A rejection reason is required and will appear in the transfer timeline.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="reject_reason">Rejection reason</Label>
+              <Input
+                id="reject_reason"
+                value={rejectReason}
+                onChange={(event) => {
+                  setRejectReason(event.target.value)
+                  if (rejectError) setRejectError("")
+                }}
+                placeholder="Explain why this transfer is rejected"
+                aria-invalid={Boolean(rejectError)}
+                className={rejectError ? "border-b-2 border-error" : ""}
+              />
+              {rejectError && <p className="text-[12px] text-error">{rejectError}</p>}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" type="button" onClick={() => setRejectTransfer(null)}>Cancel</Button>
+              <Button
+                variant="destructive"
+                type="button"
+                onClick={submitReject}
+                disabled={actionMutation.isPending}
+              >
+                {actionMutation.isPending ? "Rejecting..." : "Reject transfer"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={Boolean(detailTransfer)} onOpenChange={(open) => { if (!open) setDetailTransfer(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Transfer #{detailTransfer?.id}</DialogTitle>
+              <DialogDescription>
+                {detailTransfer?.from_facility_code} to {detailTransfer?.to_facility_code}
+              </DialogDescription>
+            </DialogHeader>
+            {detailTransfer && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={statusColor(detailTransfer.status) as any}>{detailTransfer.status.replace("_", " ")}</Badge>
+                  <Badge variant={priorityColor(detailTransfer.priority) as any}>{detailTransfer.priority}</Badge>
+                  <SourceBadge source="OPERATIONAL" />
+                </div>
+                <dl className="grid grid-cols-2 gap-3 border-y border-hairline py-4 text-[14px]">
+                  <div><dt className="text-ink-muted">Medicine</dt><dd className="font-semibold">{detailTransfer.medicine_name || detailTransfer.medicine_code}</dd></div>
+                  <div><dt className="text-ink-muted">Quantity</dt><dd className="font-semibold">{detailTransfer.quantity.toLocaleString()}</dd></div>
+                  <div className="col-span-2"><dt className="text-ink-muted">Reason</dt><dd>{detailTransfer.reason || "No reason provided"}</dd></div>
+                </dl>
+                <div>
+                  <p className="mb-3 text-[14px] font-semibold">Timeline</p>
+                  <ol className="space-y-3 border-l border-hairline pl-4">
+                    {(detailTransfer.events || []).map((event: any) => (
+                      <li key={event.id} className="relative">
+                        <span className="absolute -left-[21px] top-1 h-2 w-2 rounded-full bg-primary" />
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary">{event.event_type}</Badge>
+                          <span className="text-[12px] text-ink-muted">{new Date(event.timestamp).toLocaleString()}</span>
+                        </div>
+                        {event.note && <p className="mt-1 text-[14px] text-ink">{event.note}</p>}
+                      </li>
+                    ))}
+                    {(detailTransfer.events || []).length === 0 && (
+                      <li className="text-[14px] text-ink-muted">No timeline events available.</li>
+                    )}
+                  </ol>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
 
         {/* OR-Tools Optimizer */}
         <Card className="border-primary/30">
@@ -387,7 +599,7 @@ export default function TransfersPage() {
             <Badge variant="info">AI-Powered</Badge>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-sm text-ink-muted mb-4">
               Run the OR-Tools MIP optimizer to generate optimal transfer proposals for a district based on
               current stock, demand forecasts, distance constraints, and fairness rules.
             </p>
@@ -451,7 +663,7 @@ function OptimizerForm() {
 
       {results.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-sm font-medium">Optimizer Proposals ({results.length})</h4>
+          <h4 className="text-sm font-semibold">Optimizer Proposals ({results.length})</h4>
           <div className="overflow-auto">
             <Table>
               <TableHeader>
@@ -466,13 +678,13 @@ function OptimizerForm() {
               </TableHeader>
               <TableBody>
                 {results.map((p: any, i: number) => (
-                  <TableRow key={i} className={i % 2 === 0 ? "bg-muted/30" : ""}>
+                  <TableRow key={i} className={i % 2 === 0 ? "bg-surface-1" : ""}>
                     <TableCell>{p.from_facility_code}</TableCell>
                     <TableCell>{p.to_facility_code}</TableCell>
                     <TableCell>{p.medicine_code}</TableCell>
                     <TableCell className="text-right font-mono tabular-nums">{p.quantity}</TableCell>
                     <TableCell><Badge variant={priorityColor(p.priority) as any}>{p.priority}</Badge></TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{p.reason}</TableCell>
+                    <TableCell className="text-xs text-ink-muted">{p.reason}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -487,10 +699,4 @@ function OptimizerForm() {
 // Icons
 function Brain({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M12 5a3 3 0 1 0-3 3c0 1.5 1.5 3 3 3s3-1.5 3-3a3 3 0 0 0-3-3z"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M4.93 4.93l2.12 2.12"/><path d="M16.95 16.95l2.12 2.12"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.93 19.07l2.12-2.12"/><path d="M16.95 7.05l2.12-2.12"/></svg>
-}
-function CheckCircle({ className, ...props }: React.SVGProps<SVGSVGElement>) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-}
-function XCircle({ className, ...props }: React.SVGProps<SVGSVGElement>) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
 }

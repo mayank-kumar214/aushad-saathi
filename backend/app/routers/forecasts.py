@@ -53,15 +53,16 @@ def _run_info(run: ForecastRun) -> dict:
 
 def _visible_facility_ids(db: Session, current: CurrentUser) -> list[int]:
     stmt = select(Facility.id)
-    if current.access_scope in ("phc", "district"):
-        if current.facility_id:
-            stmt = stmt.where(Facility.id == current.facility_id)
+    if current.access_scope == "phc" and current.facility_id:
+        stmt = stmt.where(Facility.id == current.facility_id)
+    elif current.access_scope == "district" and current.district_id:
+        stmt = stmt.where(Facility.district_id == current.district_id)
     elif current.access_scope == "state" and current.state_code:
         stmt = stmt.where(Facility.state_code == current.state_code)
     return list(db.execute(stmt).scalars())
 
 
-def _compute_run(db: Session, run: ForecastRun, fac_ids: list[int], horizon: int, cap: int = 40) -> None:
+def _compute_run(db: Session, run: ForecastRun, fac_ids: list[int], horizon: int, cap: int = 12) -> None:
     """Fit forecasts for a bounded set of (facility, medicine) series and persist."""
     from ai_engine.forecasting import forecast_demand  # lazy: keeps boot independent of engine deps
 

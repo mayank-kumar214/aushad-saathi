@@ -1,4 +1,4 @@
-"""Seed the Aushadhi Setu database with reference + demo data.
+"""Seed the Aushad Saathi database with reference + demo data.
 
 Loads the processed reference catalogues (``data/processed/*.csv``) into
 PostgreSQL via the backend ORM, plus demo roles/users and data-source records.
@@ -216,7 +216,7 @@ def seed_users(
         db.add(User(
             username=spec["username"],
             full_name=spec["full_name"],
-            email=f"{spec['username']}@aushadhi-setu.example",
+            email=f"{spec['username']}@aushad-saathi.example",
             password_hash=hash_password(DEMO_PASSWORD),
             role=roles[spec["role"]],
             facility_id=facility.id if facility else None,
@@ -308,7 +308,7 @@ def seed(db: Session, *, force: bool = False) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed the Aushadhi Setu database.")
+    parser = argparse.ArgumentParser(description="Seed the Aushad Saathi database.")
     parser.add_argument("--force", action="store_true", help="truncate & reseed core tables")
     args = parser.parse_args()
     with SessionLocal() as db:

@@ -1,4 +1,4 @@
-"""Aushadhi Setu AI Engine — FastAPI microservice.
+"""Aushad Saathi AI Engine — FastAPI microservice.
 
 Endpoints (called by backend):
 - POST /v1/forecast  → demand forecast per (facility, medicine)
@@ -24,7 +24,7 @@ from backend.app.db.session import get_db
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Aushadhi Setu AI Engine", version="0.1.0")
+app = FastAPI(title="Aushad Saathi AI Engine", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,

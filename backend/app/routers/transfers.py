@@ -32,6 +32,7 @@ from backend.app.models import (
 from backend.app.schemas.intelligence_schemas import (
     TransferAction,
     TransferCreate,
+    TransferEventResponse,
     TransferResponse,
 )
 from backend.app.services.stock import post_movement, run_stock_alert_pass
@@ -68,6 +69,17 @@ def _enrich(t: Transfer, db: Session) -> dict:
         created_at=t.created_at,
         dispatched_at=t.dispatched_at,
         delivered_at=t.delivered_at,
+        events=[
+            TransferEventResponse(
+                id=event.id,
+                event_type=event.event_type.value,
+                timestamp=event.timestamp,
+                actor_user_id=event.actor_user_id,
+                note=event.note,
+                provenance=event.provenance,
+            )
+            for event in t.events
+        ],
     ).model_dump()
 
 
@@ -190,6 +202,13 @@ def act_on_transfer(
     ):
         raise HTTPException(409, "transfer already final")
 
+    if action == "REJECTED":
+        rejection_reason = body.note.strip() if body and body.note else ""
+        if not rejection_reason:
+            raise HTTPException(422, "rejection reason is required")
+    else:
+        rejection_reason = None
+
     old_status = transfer.status.value
     transfer.status = TransferStatus(action)
     if action == "APPROVED":
@@ -199,7 +218,7 @@ def act_on_transfer(
     if action == "DELIVERED":
         transfer.delivered_at = datetime.now(timezone.utc)
 
-    note = body.note if body else None
+    note = rejection_reason if action == "REJECTED" else (body.note if body else None)
     _append_event(db, transfer, event_type, current.id, note)
 
     # Delivery is where stock actually moves (Invariant #1 — via the ledger).

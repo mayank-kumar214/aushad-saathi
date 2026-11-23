@@ -1,5 +1,5 @@
 """
-Generate a professional SIH-level PowerPoint presentation for Aushadhi Setu.
+Generate a professional SIH-level PowerPoint presentation for Aushad Saathi.
 """
 
 from pptx import Presentation
@@ -216,7 +216,7 @@ add_bg_rect(slide, NAVY)
 add_accent_bar(slide, Emu(4600000), Emu(100000), TEAL)
 
 # Title
-add_text_box(slide, "AUSHADHI SETU", Inches(1), Inches(1.2),
+add_text_box(slide, "AUSHAD SAATHI", Inches(1), Inches(1.2),
              Inches(8), Inches(1.2),
              font_size=48, bold=True, color=WHITE, font_name="Calibri Light")
 
@@ -312,7 +312,7 @@ add_text_box(slide, "OUR SOLUTION", Inches(0.7), Inches(0.3),
              Inches(4), Inches(0.5),
              font_size=12, bold=True, color=TEAL)
 
-add_text_box(slide, "Aushadhi Setu — The Medicine Bridge",
+add_text_box(slide, "Aushad Saathi — The Medicine Bridge",
              Inches(0.7), Inches(0.7), Inches(8), Inches(0.7),
              font_size=28, bold=True, color=NAVY, font_name="Calibri Light")
 
@@ -871,7 +871,7 @@ for i, (title, body, color) in enumerate(dashboards):
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 slide = prs.slides.add_slide(blank_layout)
 add_section_header(slide, 4, "Innovation & Differentiators",
-                   "What sets Aushadhi Setu apart")
+                   "What sets Aushad Saathi apart")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -881,7 +881,7 @@ slide = prs.slides.add_slide(blank_layout)
 add_side_bar(slide, Emu(200000), NAVY)
 slide_number_footer(slide, 16)
 
-add_text_box(slide, "WHY AUSHADHI SETU IS DIFFERENT", Inches(0.7), Inches(0.3),
+add_text_box(slide, "WHY AUSHAD SAATHI IS DIFFERENT", Inches(0.7), Inches(0.3),
              Inches(6), Inches(0.5),
              font_size=12, bold=True, color=TEAL)
 
@@ -1306,7 +1306,7 @@ add_text_box(slide, "TEAM", Inches(0.7), Inches(0.3),
              Inches(4), Inches(0.5),
              font_size=12, bold=True, color=TEAL)
 
-add_text_box(slide, "The People Behind Aushadhi Setu",
+add_text_box(slide, "The People Behind Aushad Saathi",
              Inches(0.7), Inches(0.7), Inches(8), Inches(0.6),
              font_size=24, bold=True, color=NAVY, font_name="Calibri Light")
 
@@ -1359,7 +1359,7 @@ slide = prs.slides.add_slide(blank_layout)
 add_bg_rect(slide, NAVY)
 add_accent_bar(slide, Emu(4200000), Emu(100000), TEAL)
 
-add_text_box(slide, "AUSHADHI SETU", Inches(1), Inches(1.5),
+add_text_box(slide, "AUSHAD SAATHI", Inches(1), Inches(1.5),
              Inches(8), Inches(0.8),
              font_size=42, bold=True, color=WHITE, font_name="Calibri Light")
 
@@ -1372,7 +1372,7 @@ add_text_box(slide, "Thank You", Inches(1), Inches(3.8),
              font_size=36, bold=True, color=WHITE, font_name="Calibri Light")
 
 add_text_box(slide,
-    "🔗 GitHub: github.com/your-repo  |  📧 contact@email.com  |  🌐 aushadhi-setu.vercel.app",
+    "🔗 GitHub: github.com/your-repo  |  📧 contact@email.com  |  🌐 aushad-saathi.vercel.app",
     Inches(1), Inches(5.0), Inches(8), Inches(0.4),
     font_size=13, color=RGBColor(0x80, 0x90, 0xA0))
 
@@ -1383,9 +1383,9 @@ add_text_box(slide, "Questions?", Inches(1), Inches(5.5),
 
 # ── Save ─────────────────────────────────────────────────────────────────────
 import os
-presentations_dir = r"D:\Desktop\Aushadhi-Setu-master\presentations"
+presentations_dir = r"D:\Desktop\Aushad-Saathi\presentations"
 os.makedirs(presentations_dir, exist_ok=True)
-output_path = os.path.join(presentations_dir, "Aushadhi_Setu_SIH_Presentation.pptx")
+output_path = os.path.join(presentations_dir, "Aushad_Saathi_SIH_Presentation.pptx")
 prs.save(output_path)
 print(f"Presentation saved to: {output_path}")
 print(f"Total slides: {len(prs.slides)}")

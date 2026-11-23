@@ -36,7 +36,7 @@ def health(db: Session = Depends(get_db)):
 @router.get("/info")
 def info():
     return {
-        "name": "Aushadhi Setu",
+        "name": "Aushad Saathi",
         "version": "0.1.0",
         "ai_engine_url": settings.ai_engine_url or None,
         "voice_engine_url": settings.voice_engine_url or None,

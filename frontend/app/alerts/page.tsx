@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { AlertTriangle, Filter, Search, Bell, CheckCircle, XCircle, Clock } from "lucide-react"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Search, Bell, CheckCircle, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
@@ -31,13 +33,23 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export default function AlertsPage() {
   const queryClient = useQueryClient()
+  const [currentRole, setCurrentRole] = React.useState("")
   const [search, setSearch] = React.useState("")
   const [severityFilter, setSeverityFilter] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("OPEN")
   const [typeFilter, setTypeFilter] = React.useState("")
   const [page, setPage] = React.useState(1)
 
-  const { data: alerts, isLoading } = useQuery({
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canMutateAlerts = currentRole !== "national_policymaker"
+
+  const { data: alerts, isLoading, isError } = useQuery({
     queryKey: ["alerts", search, severityFilter, statusFilter, typeFilter, page],
     queryFn: () => fetchJson<{ data: any[]; total: number }>(
       `/alerts?search=${search}&severity=${severityFilter}&status=${statusFilter}&type=${typeFilter}&page=${page}&limit=20`
@@ -85,9 +97,9 @@ export default function AlertsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold">Alerts</h1>
-            <p className="text-sm text-muted-foreground">Monitor and manage supply chain alerts</p>
+            <p className="text-sm text-ink-muted">Monitor and manage supply chain alerts</p>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-ink-muted">
             <Bell className="h-4 w-4" />
             <span>{alerts?.data.filter(a => a.status === "OPEN").length || 0} open alerts</span>
           </div>
@@ -98,7 +110,7 @@ export default function AlertsPage() {
           <CardContent className="pt-6">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
                 <Input
                   placeholder="Search alert message, facility, medicine..."
                   value={search}
@@ -143,10 +155,10 @@ export default function AlertsPage() {
           {severityOptions.map(sev => (
             <Card key={sev} className={cn(sev === "CRITICAL" && "border-destructive/30")}>
               <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold data-num text-foreground">
+                <p className="text-2xl font-semibold data-num text-foreground">
                   {alerts?.data.filter(a => a.severity === sev).length || 0}
                 </p>
-                <p className="text-xs text-muted-foreground capitalize">{sev.toLowerCase()}</p>
+                <p className="text-xs text-ink-muted capitalize">{sev.toLowerCase()}</p>
               </CardContent>
             </Card>
           ))}
@@ -156,14 +168,28 @@ export default function AlertsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Alert List</CardTitle>
-            <Badge variant="secondary">{alerts?.total || 0} total</Badge>
+            <div className="flex items-center gap-2">
+              <SourceBadge source="DERIVED" />
+              <Badge variant="secondary">{alerts?.total || 0} total</Badge>
+            </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">Loading...</div>
+              <div className="space-y-3" aria-label="Loading alerts">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : isError ? (
+              <EmptyState title="Could not load alerts" description="The alert service returned an error." />
             ) : alerts && alerts.data.length > 0 ? (
               <>
-                <div className="overflow-auto">
+                {ackMutation.isError || closeMutation.isError ? (
+                  <div role="alert" className="mb-4 border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
+                    Alert status update failed.
+                  </div>
+                ) : null}
+                <div className="hidden overflow-auto md:block">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -179,7 +205,7 @@ export default function AlertsPage() {
                     </TableHeader>
                     <TableBody>
                       {alerts.data.map((alert: any, i: number) => (
-                        <TableRow key={alert.id} className={cn(i % 2 === 0 && "bg-muted/30", alert.status === "OPEN" && "font-medium")}>
+                        <TableRow key={alert.id} className={cn(i % 2 === 0 && "bg-surface-1", alert.status === "OPEN" && "font-semibold")}>
                           <TableCell>
                             <Badge variant={severityColor(alert.severity) as any} className="capitalize">
                               {alert.severity}
@@ -196,15 +222,20 @@ export default function AlertsPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="max-w-xs truncate">{alert.message}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
+                          <TableCell className="text-sm text-ink-muted">
                             {alert.facility_code || alert.district_name || "—"}
                           </TableCell>
-                          <TableCell className="text-xs text-muted-foreground capitalize">{alert.created_by_source?.toLowerCase()}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
+                          <TableCell>
+                            <SourceBadge source={alert.created_by_source || "DERIVED"} />
+                          </TableCell>
+                          <TableCell className="text-xs text-ink-muted">
                             {new Date(alert.created_at).toLocaleString()}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
+                              {!canMutateAlerts && <span className="text-[12px] text-ink-muted">View only</span>}
+                              {canMutateAlerts && (
+                                <>
                               {alert.status === "OPEN" && (
                                 <>
                                   <Button
@@ -213,8 +244,9 @@ export default function AlertsPage() {
                                     onClick={() => ackMutation.mutate(alert.id)}
                                     disabled={ackMutation.isPending}
                                     title="Acknowledge"
+                                    aria-label="Acknowledge alert"
                                   >
-                                    <CheckCircle className="h-4 w-4 text-green-600" />
+                                    <CheckCircle className="h-4 w-4 text-primary" />
                                   </Button>
                                   <Button
                                     variant="ghost"
@@ -222,8 +254,9 @@ export default function AlertsPage() {
                                     onClick={() => closeMutation.mutate(alert.id)}
                                     disabled={closeMutation.isPending}
                                     title="Close"
+                                    aria-label="Close alert"
                                   >
-                                    <XCircle className="h-4 w-4 text-muted-foreground" />
+                                    <XCircle className="h-4 w-4 text-ink-muted" />
                                   </Button>
                                 </>
                               )}
@@ -234,12 +267,15 @@ export default function AlertsPage() {
                                   onClick={() => closeMutation.mutate(alert.id)}
                                   disabled={closeMutation.isPending}
                                   title="Close"
+                                  aria-label="Close alert"
                                 >
-                                  <CheckCircle className="h-4 w-4 text-green-600" />
+                                  <CheckCircle className="h-4 w-4 text-primary" />
                                 </Button>
                               )}
                               {alert.status === "CLOSED" && (
-                                <span className="text-xs text-muted-foreground">Closed</span>
+                                <span className="text-xs text-ink-muted">Closed</span>
+                              )}
+                                </>
                               )}
                             </div>
                           </TableCell>
@@ -248,9 +284,37 @@ export default function AlertsPage() {
                     </TableBody>
                   </Table>
                 </div>
+                <div className="space-y-3 md:hidden">
+                  {alerts.data.map((alert: any) => (
+                    <Card key={alert.id} className="bg-canvas">
+                      <CardContent className="space-y-3 p-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={severityColor(alert.severity) as any}>{alert.severity}</Badge>
+                          <Badge variant={statusColor(alert.status) as any}>{alert.status.replace("_", " ")}</Badge>
+                          <SourceBadge source={alert.created_by_source || "DERIVED"} />
+                        </div>
+                        <p className="text-[14px] font-semibold text-ink">{alert.alert_type.replace("_", " ")}</p>
+                        <p className="text-[14px] text-ink-muted">{alert.message}</p>
+                        <p className="text-[12px] text-ink-muted">
+                          {alert.facility_code || alert.district_name || "System"} · {new Date(alert.created_at).toLocaleString()}
+                        </p>
+                        {canMutateAlerts && alert.status === "OPEN" && (
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="flex-1" onClick={() => ackMutation.mutate(alert.id)} disabled={ackMutation.isPending}>
+                              Acknowledge
+                            </Button>
+                            <Button variant="destructive" size="sm" className="flex-1" onClick={() => closeMutation.mutate(alert.id)} disabled={closeMutation.isPending}>
+                              Close
+                            </Button>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
                 {/* Pagination */}
                 <div className="flex items-center justify-between mt-4">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-ink-muted">
                     Showing {((page - 1) * 20) + 1} to {Math.min(page * 20, alerts.total)} of {alerts.total}
                   </p>
                   <div className="flex gap-2">
@@ -260,7 +324,11 @@ export default function AlertsPage() {
                 </div>
               </>
             ) : (
-              <div className="text-center py-12 text-muted-foreground">No alerts found</div>
+              <EmptyState
+                title="No alerts found"
+                description="There are no alerts matching the current filters."
+                action={<Button variant="outline" onClick={() => { setSearch(""); setSeverityFilter(""); setStatusFilter("OPEN"); setTypeFilter(""); setPage(1); }}>Clear filters</Button>}
+              />
             )}
           </CardContent>
         </Card>

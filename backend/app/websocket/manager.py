@@ -21,7 +21,7 @@ from fastapi import WebSocket
 from backend.app.config import settings
 
 logger = logging.getLogger(__name__)
-CHANNEL = "aushadhi:events"
+CHANNEL = "aushad-saathi:events"
 
 
 class ConnectionManager:

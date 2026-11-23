@@ -1,6 +1,6 @@
-# 🚀 How to Run Aushadhi Setu
+# 🚀 How to Run Aushad Saathi
 
-A quick, step-by-step guide to starting all services of **Aushadhi Setu** on your local machine.
+A quick, step-by-step guide to starting all services of **Aushad Saathi** on your local machine.
 
 ---
 
@@ -55,7 +55,7 @@ cd ..
 
 ## 🖥️ Starting the Application
 
-Open **4 separate PowerShell terminal tabs/windows** in `D:\Desktop\Aushadhi-Setu-master` and run one command in each:
+Open **4 separate PowerShell terminal tabs/windows** in `D:\Desktop\Aushad-Saathi` and run one command in each:
 
 ### 🔹 Terminal 1: Backend API
 ```powershell

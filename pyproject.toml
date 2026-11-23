@@ -1,5 +1,5 @@
 [project]
-name = "aushadhi-setu"
+name = "aushad-saathi"
 version = "0.1.0"
 description = "Predictive Health Supply Network — intelligence layer over India's public-health drug supply."
 requires-python = ">=3.11"

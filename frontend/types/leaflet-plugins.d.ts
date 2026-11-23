@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // Type declarations for leaflet plugins without bundled types
 
 declare module "leaflet.heat" {

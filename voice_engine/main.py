@@ -1,4 +1,4 @@
-"""Aushadhi Setu Voice Engine — FastAPI microservice.
+"""Aushad Saathi Voice Engine — FastAPI microservice.
 
 Endpoints (called by backend):
 - POST /v1/process  → full pipeline: STT → Gemini extraction → TTS reply
@@ -30,7 +30,7 @@ from voice_engine.tts import synthesize_speech
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Aushadhi Setu Voice Engine", version="0.1.0")
+app = FastAPI(title="Aushad Saathi Voice Engine", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -159,7 +159,7 @@ async def api_process(req: ProcessRequest):
 async def serve_tts_file(filename: str):
     # In production, use a proper static file server or cloud storage.
     # Here, look in the temp directory where TTS writes.
-    path = Path(tempfile.gettempdir()) / "aushadhi_tts" / filename
+    path = Path(tempfile.gettempdir()) / "aushad_saathi_tts" / filename
     if path.exists():
         return FileResponse(path, media_type="audio/mpeg")
     raise HTTPException(404, "Audio file not found")

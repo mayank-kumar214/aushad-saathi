@@ -1,302 +1,123 @@
 "use client"
 
 import * as React from "react"
-import { useQuery } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
+import { useQuery } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { SourceBadge } from "@/components/ui/source-badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
-import { MapPin, Layers, Activity, AlertTriangle, Building2, Package } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AlertTriangle, Building2 } from "lucide-react"
 import type { MapPoint, MapViewMode } from "@/components/map-view"
 
 const MapView = dynamic(() => import("@/components/map-view"), { ssr: false })
-
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+async function fetchJson<T>(url: string): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const res = await fetch(`${API_BASE}${url}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
-    ...options,
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Failed: ${res.status}`)
-  }
-  return res.json()
+  const response = await fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+  return response.json()
 }
-
-const TYPE_OPTIONS = ["DW", "CHC", "PHC"]
 
 export default function MapPage() {
   const [typeFilter, setTypeFilter] = React.useState("")
-  const [showOnly, setShowOnly] = React.useState("")
+  const [statusFilter, setStatusFilter] = React.useState("")
   const [viewMode, setViewMode] = React.useState<MapViewMode>("both")
 
-  const { data: facilities, isLoading: facilitiesLoading } = useQuery({
+  const facilitiesQuery = useQuery({
     queryKey: ["facilities"],
-    queryFn: () =>
-      fetchJson<{ data: any[]; total: number }>("/facilities").then(
-        (r) => r ?? { data: [], total: 0 }
-      ),
+    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result ?? { data: [] }),
   })
-
-  const { data: heat } = useQuery({
+  const heatQuery = useQuery({
     queryKey: ["stock-heat-national"],
-    queryFn: () =>
-      fetchJson<{ data: any[]; total: number }>(
-        "/dashboards/stock-heat?scope=national"
-      ).then((r) => r ?? { data: [], total: 0 }),
+    queryFn: () => fetchJson<{ data: any[] }>("/dashboards/stock-heat?scope=national").then((result) => result ?? { data: [] }),
   })
 
-  const points = React.useMemo<MapPoint[]>(() => {
-    const statusByCode = new Map<string, any>()
-    for (const row of heat?.data || []) statusByCode.set(row.facility_code, row)
-    const merged: MapPoint[] = []
-    for (const f of facilities?.data || []) {
-      const statusRow = statusByCode.get(f.facility_code)
-      if (typeFilter && f.facility_type !== typeFilter) continue
-      if (showOnly && statusRow?.status !== showOnly) continue
-      merged.push({
-        facility_code: f.facility_code,
-        name: f.name,
-        facility_type: f.facility_type,
-        district: f.district,
-        state_code: f.state_code,
-        latitude: f.latitude,
-        longitude: f.longitude,
-        beds_total: f.beds_total,
-        operational_status: f.operational_status,
-        status: statusRow?.status,
-        days_of_cover: statusRow?.days_of_cover,
-        stock_out: statusRow?.stock_out,
-        stock_low: statusRow?.stock_low,
-        medicines_tracked: statusRow?.medicines_tracked ?? f.medicines_tracked,
-      })
-    }
-    return merged
-  }, [facilities, heat, typeFilter, showOnly])
+  const facilities = facilitiesQuery.data?.data ?? []
+  const heat = heatQuery.data?.data ?? []
+  const statusByCode = new Map(heat.map((row: any) => [row.facility_code, row]))
 
-  // Computed stats
-  const stats = React.useMemo(() => {
-    const withCoords = points.filter(
-      (p) =>
-        typeof p.latitude === "number" &&
-        typeof p.longitude === "number" &&
-        Number.isFinite(p.latitude) &&
-        Number.isFinite(p.longitude)
-    )
-    const stockOut = points.filter((p) => p.status === "OUT").length
-    const stockLow = points.filter((p) => p.status === "LOW").length
-    const stockOk = points.filter((p) => p.status === "OK").length
-    const withCover = points.filter(
-      (p) => typeof p.days_of_cover === "number" && p.days_of_cover !== null
-    )
-    const avgCover =
-      withCover.length > 0
-        ? Math.round(
-            withCover.reduce((s, p) => s + (p.days_of_cover || 0), 0) /
-              withCover.length
-          )
-        : 0
-    const totalBeds = points.reduce((s, p) => s + (p.beds_total || 0), 0)
-    const typeCounts: Record<string, number> = {}
-    for (const p of facilities?.data || []) {
-      typeCounts[p.facility_type] = (typeCounts[p.facility_type] || 0) + 1
-    }
-    return {
-      total: points.length,
-      withCoords: withCoords.length,
-      stockOut,
-      stockLow,
-      stockOk,
-      avgCover,
-      totalBeds,
-      typeCounts,
-    }
-  }, [points, facilities])
+  const points: MapPoint[] = facilities
+    .filter((facility: any) => !typeFilter || facility.facility_type === typeFilter)
+    .map((facility: any) => {
+      const stock = statusByCode.get(facility.facility_code)
+      return {
+        facility_code: facility.facility_code,
+        name: facility.name,
+        facility_type: facility.facility_type,
+        district: facility.district,
+        state_code: facility.state_code,
+        latitude: facility.latitude,
+        longitude: facility.longitude,
+        beds_total: facility.beds_total,
+        operational_status: facility.operational_status,
+        status: stock?.status,
+        days_of_cover: stock?.days_of_cover,
+        stock_out: stock?.stock_out,
+        stock_low: stock?.stock_low,
+        medicines_tracked: stock?.medicines_tracked ?? facility.medicines_tracked,
+      }
+    })
+    .filter((point: MapPoint) => !statusFilter || point.status === statusFilter)
+
+  const geocoded = points.filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude))
+  const stockOut = points.filter((point) => point.status === "OUT").length
+  const stockLow = points.filter((point) => point.status === "LOW").length
 
   return (
     <AppShell>
-      <div className="space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold">Facility Map</h1>
-            <p className="text-sm text-muted-foreground">
-              Geospatial stock-health view of India&apos;s public-health drug supply
-              network
-            </p>
-          </div>
-          <Badge variant="info" className="text-xs">
-            {facilitiesLoading
-              ? "Loading…"
-              : `${stats.total.toLocaleString()} facilities`}
-          </Badge>
+      <div className="space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h1 className="carbon-display-md text-[32px]">Facility Map</h1><p className="text-[14px] text-ink-muted">Geospatial stock-health summary</p></div>
+          <div className="flex items-center gap-2"><SourceBadge source="SIMULATED" /><Badge variant="secondary">{points.length} facilities</Badge></div>
         </div>
 
-        {/* Stats cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard
-            icon={<Building2 className="h-4 w-4" />}
-            label="Total Facilities"
-            value={stats.total.toLocaleString()}
-            sub={`${stats.withCoords.toLocaleString()} geocoded`}
-          />
-          <StatCard
-            icon={<AlertTriangle className="h-4 w-4 text-red-500" />}
-            label="Stock Out"
-            value={stats.stockOut.toLocaleString()}
-            variant={stats.stockOut > 0 ? "destructive" : "default"}
-          />
-          <StatCard
-            icon={<Activity className="h-4 w-4 text-amber-500" />}
-            label="Low Stock"
-            value={stats.stockLow.toLocaleString()}
-            variant={stats.stockLow > 0 ? "warning" : "default"}
-          />
-          <StatCard
-            icon={<Package className="h-4 w-4 text-green-500" />}
-            label="Avg Cover"
-            value={`${stats.avgCover}d`}
-            sub={`across ${stats.total} facilities`}
-          />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Card><CardContent className="p-4"><Building2 className="h-4 w-4 text-primary" /><p className="mt-2 text-[12px] text-ink-muted">Facilities</p><p className="text-[24px] tabular-nums">{points.length}</p></CardContent></Card>
+          <Card><CardContent className="p-4"><AlertTriangle className="h-4 w-4 text-error" /><p className="mt-2 text-[12px] text-ink-muted">Stock out</p><p className="text-[24px] tabular-nums">{stockOut}</p></CardContent></Card>
+          <Card><CardContent className="p-4"><AlertTriangle className="h-4 w-4 text-warning" /><p className="mt-2 text-[12px] text-ink-muted">Low stock</p><p className="text-[24px] tabular-nums">{stockLow}</p></CardContent></Card>
+          <Card><CardContent className="p-4"><p className="text-[12px] text-ink-muted">Geocoded</p><p className="text-[24px] tabular-nums">{geocoded.length}</p></CardContent></Card>
         </div>
 
-        {/* Filters + view mode */}
         <Card>
-          <CardContent className="pt-4">
-            <div className="flex flex-col sm:flex-row gap-4 items-end">
-              <div className="space-y-2 w-full sm:w-44">
-                <Label>Facility Type</Label>
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All types" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All types</SelectItem>
-                    {TYPE_OPTIONS.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t === "DW"
-                          ? "Drug Warehouse"
-                          : t === "CHC"
-                            ? "Community Health Centre"
-                            : "Primary Health Centre"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2 w-full sm:w-44">
-                <Label>Stock Status</Label>
-                <Select value={showOnly} onValueChange={setShowOnly}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All statuses" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All statuses</SelectItem>
-                    <SelectItem value="OUT">Stock out</SelectItem>
-                    <SelectItem value="LOW">Low stock</SelectItem>
-                    <SelectItem value="OK">Adequately stocked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2 w-full sm:w-44">
-                <Label>Map View</Label>
-                <Select
-                  value={viewMode}
-                  onValueChange={(v) => setViewMode(v as MapViewMode)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="both">Markers + Heatmap</SelectItem>
-                    <SelectItem value="markers">Markers only</SelectItem>
-                    <SelectItem value="heatmap">Heatmap only</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground ml-auto">
-                <MapPin className="h-4 w-4" />
-                <span>
-                  {stats.stockOut > 0 && (
-                    <span className="text-red-600 font-medium">
-                      {stats.stockOut} stock-outs
-                    </span>
-                  )}
-                  {stats.stockOut > 0 && stats.stockLow > 0 && " · "}
-                  {stats.stockLow > 0 && (
-                    <span className="text-amber-600 font-medium">
-                      {stats.stockLow} low
-                    </span>
-                  )}
-                  {stats.stockOut === 0 && stats.stockLow === 0 && (
-                    <span className="text-green-600 font-medium">All stocked</span>
-                  )}
-                </span>
-              </div>
-            </div>
+          <CardContent className="grid gap-3 pt-6 sm:grid-cols-3">
+            <div className="space-y-2"><Label>Facility type</Label><Select value={typeFilter} onValueChange={setTypeFilter}><SelectTrigger><SelectValue placeholder="All types" /></SelectTrigger><SelectContent><SelectItem value="">All types</SelectItem>{["DW", "CHC", "PHC"].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><Label>Stock status</Label><Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="">All statuses</SelectItem><SelectItem value="OUT">Stock out</SelectItem><SelectItem value="LOW">Low stock</SelectItem><SelectItem value="OK">Healthy</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label>Map view</Label><Select value={viewMode} onValueChange={(value) => setViewMode(value as MapViewMode)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="both">Markers</SelectItem><SelectItem value="markers">Markers only</SelectItem><SelectItem value="heatmap">Heatmap fallback</SelectItem></SelectContent></Select></div>
           </CardContent>
         </Card>
 
-        {/* Map */}
         <Card>
-          <CardContent className="pt-4">
-            <MapView points={points} mode={viewMode} />
+          <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Map summary</CardTitle><SourceBadge source="SIMULATED" /></CardHeader>
+          <CardContent>
+            {facilitiesQuery.isLoading || heatQuery.isLoading ? <Skeleton className="h-[420px] w-full" /> :
+              facilitiesQuery.isError || heatQuery.isError ? <EmptyState title="Could not load map data" description="The facility or stock service returned an error." /> :
+              points.length ? <MapView points={points} mode={viewMode} height="420px" /> :
+              <EmptyState title="No facilities match" description="Change the facility type or stock status filter." />}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Facility summary table</CardTitle><SourceBadge source="DERIVED" /></CardHeader>
+          <CardContent>
+            {points.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-[12px]">
+                  <thead><tr className="border-b border-hairline text-left text-ink-muted"><th className="p-3">Facility</th><th className="p-3">Type</th><th className="p-3">District</th><th className="p-3">Days of cover</th><th className="p-3">Status</th><th className="p-3">Coordinates</th></tr></thead>
+                  <tbody>{points.map((point) => (
+                    <tr key={point.facility_code} className="border-b border-hairline"><td className="p-3 font-semibold">{point.name}<br /><span className="text-ink-muted">{point.facility_code}</span></td><td className="p-3">{point.facility_type}</td><td className="p-3">{point.district || "—"}</td><td className="p-3 tabular-nums">{point.days_of_cover ?? "—"}</td><td className="p-3"><Badge variant={point.status === "OUT" ? "destructive" : point.status === "LOW" ? "warning" : "success"}>{point.status === "OUT" ? "Stock out" : point.status === "LOW" ? "Low" : "Healthy"}</Badge></td><td className="p-3 text-ink-muted">{Number.isFinite(point.latitude) ? `${point.latitude.toFixed(3)}, ${point.longitude.toFixed(3)}` : "Unavailable"}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <EmptyState title="No map summary" description="There are no matching facility records." />}
           </CardContent>
         </Card>
       </div>
     </AppShell>
-  )
-}
-
-// ── Stat card helper ────────────────────────────────────────────────
-
-function StatCard({
-  icon,
-  label,
-  value,
-  sub,
-  variant = "default",
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  sub?: string
-  variant?: "default" | "destructive" | "warning"
-}) {
-  const bgClass =
-    variant === "destructive"
-      ? "bg-red-50 dark:bg-red-950/30"
-      : variant === "warning"
-        ? "bg-amber-50 dark:bg-amber-950/30"
-        : ""
-
-  return (
-    <div
-      className={`rounded-lg border border-border p-3 ${bgClass}`}
-    >
-      <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-        {icon}
-        {label}
-      </div>
-      <div className="text-xl font-semibold">{value}</div>
-      {sub && (
-        <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>
-      )}
-    </div>
   )
 }
