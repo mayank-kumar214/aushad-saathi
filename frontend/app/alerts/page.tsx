@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Search, Bell, CheckCircle, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { getRoleCapabilities } from "@/lib/rbac"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -47,7 +48,7 @@ export default function AlertsPage() {
     } catch {}
   }, [])
 
-  const canMutateAlerts = currentRole !== "national_policymaker"
+  const canMutateAlerts = getRoleCapabilities(currentRole).canMutateAlerts
 
   const { data: alerts, isLoading, isError } = useQuery({
     queryKey: ["alerts", search, severityFilter, statusFilter, typeFilter, page],
@@ -185,7 +186,7 @@ export default function AlertsPage() {
             ) : alerts && alerts.data.length > 0 ? (
               <>
                 {ackMutation.isError || closeMutation.isError ? (
-                  <div role="alert" className="mb-4 border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
+                  <div role="alert" className="mb-4 rounded-xl border border-error/25 bg-error/8 px-4 py-3 text-[13px] text-error">
                     Alert status update failed.
                   </div>
                 ) : null}
@@ -200,7 +201,7 @@ export default function AlertsPage() {
                         <TableHead>Facility / District</TableHead>
                         <TableHead>Source</TableHead>
                         <TableHead className="w-40">Created</TableHead>
-                        <TableHead className="w-40">Actions</TableHead>
+                        {canMutateAlerts && <TableHead className="w-40">Actions</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -231,23 +232,34 @@ export default function AlertsPage() {
                           <TableCell className="text-xs text-ink-muted">
                             {new Date(alert.created_at).toLocaleString()}
                           </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              {!canMutateAlerts && <span className="text-[12px] text-ink-muted">View only</span>}
-                              {canMutateAlerts && (
-                                <>
-                              {alert.status === "OPEN" && (
-                                <>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => ackMutation.mutate(alert.id)}
-                                    disabled={ackMutation.isPending}
-                                    title="Acknowledge"
-                                    aria-label="Acknowledge alert"
-                                  >
-                                    <CheckCircle className="h-4 w-4 text-primary" />
-                                  </Button>
+                          {canMutateAlerts && (
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                {alert.status === "OPEN" && (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => ackMutation.mutate(alert.id)}
+                                      disabled={ackMutation.isPending}
+                                      title="Acknowledge"
+                                      aria-label="Acknowledge alert"
+                                    >
+                                      <CheckCircle className="h-4 w-4 text-primary" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => closeMutation.mutate(alert.id)}
+                                      disabled={closeMutation.isPending}
+                                      title="Close"
+                                      aria-label="Close alert"
+                                    >
+                                      <XCircle className="h-4 w-4 text-ink-muted" />
+                                    </Button>
+                                  </>
+                                )}
+                                {alert.status === "ACK" && (
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -256,29 +268,15 @@ export default function AlertsPage() {
                                     title="Close"
                                     aria-label="Close alert"
                                   >
-                                    <XCircle className="h-4 w-4 text-ink-muted" />
+                                    <CheckCircle className="h-4 w-4 text-primary" />
                                   </Button>
-                                </>
-                              )}
-                              {alert.status === "ACK" && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => closeMutation.mutate(alert.id)}
-                                  disabled={closeMutation.isPending}
-                                  title="Close"
-                                  aria-label="Close alert"
-                                >
-                                  <CheckCircle className="h-4 w-4 text-primary" />
-                                </Button>
-                              )}
-                              {alert.status === "CLOSED" && (
-                                <span className="text-xs text-ink-muted">Closed</span>
-                              )}
-                                </>
-                              )}
-                            </div>
-                          </TableCell>
+                                )}
+                                {alert.status === "CLOSED" && (
+                                  <span className="text-xs text-ink-muted">Closed</span>
+                                )}
+                              </div>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                     </TableBody>

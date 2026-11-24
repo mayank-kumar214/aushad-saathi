@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Plus } from "lucide-react"
+import { getRoleCapabilities } from "@/lib/rbac"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -33,6 +34,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export default function OperationalPage() {
   const queryClient = useQueryClient()
+  const [currentRole, setCurrentRole] = React.useState("")
   const [activeTab, setActiveTab] = React.useState("footfall")
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [formError, setFormError] = React.useState("")
@@ -40,6 +42,15 @@ export default function OperationalPage() {
   const [footfall, setFootfall] = React.useState({ facility_code: "", log_date: new Date().toISOString().slice(0, 10), opd_count: "0", ipd_count: "0", deliveries: "0" })
   const [staff, setStaff] = React.useState({ staff_id: "", log_date: new Date().toISOString().slice(0, 10), present: "true", shift: "MORNING" })
   const [beds, setBeds] = React.useState({ facility_code: "", log_date: new Date().toISOString().slice(0, 10), total_beds: "0", occupied_beds: "0", oxygen_beds: "0", icu_beds: "0" })
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canLogOperational = getRoleCapabilities(currentRole).canLogOperational
 
   const facilitiesQuery = useQuery({
     queryKey: ["facilities"],
@@ -117,15 +128,16 @@ export default function OperationalPage() {
             <h1 className="carbon-display-md text-[32px]">Operational Data</h1>
             <p className="text-[14px] text-ink-muted">Footfall, staff attendance, and bed occupancy</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Log entry</Button></DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>{activeTab === "footfall" ? "Log footfall" : activeTab === "staff" ? "Log staff attendance" : "Log bed status"}</DialogTitle>
-                <DialogDescription>Record operational data for the current scope.</DialogDescription>
-              </DialogHeader>
-              {formError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{formError}</div>}
-              {activeMutation.isError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{activeMutation.error instanceof Error ? activeMutation.error.message : "Save failed"}</div>}
+          {canLogOperational && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild><Button><Plus className="h-4 w-4" />Log entry</Button></DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>{activeTab === "footfall" ? "Log footfall" : activeTab === "staff" ? "Log staff attendance" : "Log bed status"}</DialogTitle>
+                  <DialogDescription>Record operational data for the current scope.</DialogDescription>
+                </DialogHeader>
+                {formError && <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">{formError}</div>}
+                {activeMutation.isError && <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">{activeMutation.error instanceof Error ? activeMutation.error.message : "Save failed"}</div>}
               {activeTab === "footfall" && (
                 <form onSubmit={submitFootfall} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -164,9 +176,10 @@ export default function OperationalPage() {
               )}
             </DialogContent>
           </Dialog>
+          )}
         </div>
 
-        {success && <div role="status" className="border-l-2 border-success bg-surface-1 p-3 text-[14px] text-ink">{success}</div>}
+        {success && <div role="status" className="rounded-xl border border-success/25 bg-success/8 px-4 py-3 text-[13px] text-success">{success}</div>}
 
         <Tabs value={activeTab} onValueChange={(value) => { setActiveTab(value); setSuccess(""); setFormError("") }}>
           <TabsList className="grid w-full grid-cols-3"><TabsTrigger value="footfall">Footfall</TabsTrigger><TabsTrigger value="staff">Staff</TabsTrigger><TabsTrigger value="beds">Beds</TabsTrigger></TabsList>

@@ -166,10 +166,17 @@ export default function VoicePage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[760px] space-y-4 pb-24 sm:space-y-6">
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-col gap-2 border-b border-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="carbon-display-md text-[32px]">Voice Reports / आवाज़ रिपोर्ट</h1>
-            <p className="text-[14px] text-ink-muted">Hindi / English stock reporting</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-primary">
+              Frontline Capture · Hindi / English
+            </p>
+            <h1 className="mt-1.5 font-display text-[28px] font-semibold tracking-[-0.025em] text-ink">
+              Voice Reports / आवाज़ रिपोर्ट
+            </h1>
+            <p className="mt-1 text-[14px] text-ink-muted">
+              Speak or type stock updates to extract structured medicine quantities automatically.
+            </p>
           </div>
           <Badge variant={isRecording ? "destructive" : "success"}>{isRecording ? "Recording" : "Ready"}</Badge>
         </div>
@@ -212,30 +219,30 @@ export default function VoicePage() {
         </Card>
 
         {processing && (
-          <div role="status" className="border-l-2 border-primary bg-surface-1 p-4 text-[14px] text-ink">
+          <div role="status" className="rounded-xl border border-primary/25 bg-primary/8 px-4 py-3 text-[13px] text-primary">
             Processing / प्रसंस्करण हो रहा है...
           </div>
         )}
         {error && (
-          <div role="alert" className="flex items-start gap-2 border-l-2 border-error bg-surface-1 p-4 text-[14px] text-ink">
-            <AlertCircle className="h-5 w-5 shrink-0 text-error" /><span>{error}</span>
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-error/25 bg-error/8 px-4 py-3 text-[13px] text-error">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span>
           </div>
         )}
         {success && (
-          <div role="status" className="flex items-start gap-2 border-l-2 border-success bg-surface-1 p-4 text-[14px] text-ink">
-            <CheckCircle className="h-5 w-5 shrink-0 text-success" /><span>{success}</span>
+          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-success/25 bg-success/8 px-4 py-3 text-[13px] text-success">
+            <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{success}</span>
           </div>
         )}
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Transcript / लेख</CardTitle>
-            {transcript && <Badge variant="secondary">{transcript.length} chars</Badge>}
+            {transcript && <span className="font-mono text-[12px] text-ink-subtle tabular-nums">{transcript.length} chars</span>}
           </CardHeader>
           <CardContent>
             <textarea
-              className="min-h-32 w-full resize-y rounded-none border-0 border-b border-hairline-strong bg-surface-1 p-4 text-[16px] text-ink focus-visible:border-b-2 focus-visible:border-primary focus-visible:outline-none"
-              placeholder="Speak or enter Hindi / English text / बोलें या लिखें"
+              className="min-h-32 w-full resize-y rounded-xl border border-hairline-strong bg-canvas p-4 text-[15px] text-ink placeholder:text-ink-subtle transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              placeholder="Speak or enter Hindi / English text / बोलें या लिखें (e.g., PHC Kheda mein 500 Paracetamol aaye)"
               value={transcript}
               onChange={(event) => setTranscript(event.target.value)}
             />

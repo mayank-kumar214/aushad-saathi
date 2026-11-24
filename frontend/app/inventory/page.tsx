@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Search, Plus, AlertTriangle, Clock } from "lucide-react"
+import { getRoleCapabilities } from "@/lib/rbac"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -32,6 +33,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export default function InventoryPage() {
   const queryClient = useQueryClient()
+  const [currentRole, setCurrentRole] = React.useState("")
   const [search, setSearch] = React.useState("")
   const [facilityFilter, setFacilityFilter] = React.useState("")
   const [medicineFilter, setMedicineFilter] = React.useState("")
@@ -39,6 +41,15 @@ export default function InventoryPage() {
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [selectedRecord, setSelectedRecord] = React.useState<any>(null)
   const [formError, setFormError] = React.useState("")
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canLogMovement = getRoleCapabilities(currentRole).canLogMovement
   const [movementForm, setMovementForm] = React.useState({
     facility_code: "",
     medicine_code: "",
@@ -121,22 +132,23 @@ export default function InventoryPage() {
             <h1 className="carbon-display-md text-[32px]">Inventory</h1>
             <p className="text-[14px] text-ink-muted">Stock balances and append-only movements</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="mr-2 h-4 w-4" />Log movement</Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Log stock movement</DialogTitle>
-                <DialogDescription>Record an operational stock receipt or issue.</DialogDescription>
-              </DialogHeader>
-              <form onSubmit={submitMovement} className="space-y-4">
-                {formError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{formError}</div>}
-                {movementMutation.isError && (
-                  <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
-                    {movementMutation.error instanceof Error ? movementMutation.error.message : "Movement could not be saved"}
-                  </div>
-                )}
+          {canLogMovement && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button><Plus className="h-4 w-4" />Log movement</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Log stock movement</DialogTitle>
+                  <DialogDescription>Record an operational stock receipt or issue.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submitMovement} className="space-y-4">
+                  {formError && <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">{formError}</div>}
+                  {movementMutation.isError && (
+                    <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">
+                      {movementMutation.error instanceof Error ? movementMutation.error.message : "Movement could not be saved"}
+                    </div>
+                  )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Facility</Label>
@@ -183,6 +195,7 @@ export default function InventoryPage() {
               </form>
             </DialogContent>
           </Dialog>
+          )}
         </div>
 
         <Card>

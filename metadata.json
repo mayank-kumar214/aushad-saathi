@@ -1,0 +1,7 @@
+{
+  "name": "Aushad Saathi",
+  "description": "Predictive intelligence, demand forecasting, anomaly detection, voice reporting, and smart redistribution for India's public health drug supply chain.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

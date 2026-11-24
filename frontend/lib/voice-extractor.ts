@@ -1,0 +1,187 @@
+export interface ExtractedStockItem {
+  medicine: string
+  qty: number
+  action: "received" | "dispensed" | "adjustment"
+}
+
+export interface VoiceExtractionResult {
+  items: ExtractedStockItem[]
+  urgency: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
+  _meta: {
+    extractor: "RULE" | "GEMINI"
+    confidence: number
+    facility_code: string | null
+    language_hint: string | null
+  }
+}
+
+interface MedicinePattern {
+  code: string
+  label: string
+  patterns: RegExp[]
+}
+
+const MEDICINE_PATTERNS: MedicinePattern[] = [
+  {
+    code: "PARA_500",
+    label: "Paracetamol 500mg",
+    patterns: [/paracetamol/i, /para\b/i, /पैरासिटामोल/, /पेरासिटामोल/, /pcm\b/i],
+  },
+  {
+    code: "ORS_LOW",
+    label: "ORS Sachet Low Osmolarity",
+    patterns: [/\bors\b/i, /ओआरएस/, /ओ\.आर\.एस/, /rehydration/i],
+  },
+  {
+    code: "INSU_MIX",
+    label: "Insulin Human Mixtard 30/70",
+    patterns: [/insulin/i, /इंसुलिन/, /mixtard/i],
+  },
+  {
+    code: "AMOX_500",
+    label: "Amoxicillin 500mg",
+    patterns: [/amoxicillin/i, /amox/i, /एमोक्सिसिलिन/],
+  },
+  {
+    code: "AMLO_5",
+    label: "Amlodipine 5mg",
+    patterns: [/amlodipine/i, /amlo/i, /एम्लोडिपाइन/],
+  },
+  {
+    code: "METFORMIN_500",
+    label: "Metformin 500mg",
+    patterns: [/metformin/i, /मेटफॉर्मिन/],
+  },
+  {
+    code: "ALBEN_400",
+    label: "Albendazole 400mg",
+    patterns: [/albendazole/i, /एल्बेंडाजोल/],
+  },
+  {
+    code: "NS_500",
+    label: "Sodium Chloride 0.9% IV Infusion 500ml",
+    patterns: [/saline/i, /sodium chloride/i, /\bns\b/i, /सलाइन/],
+  },
+  {
+    code: "ARTE_LC",
+    label: "Artemether + Lumefantrine 20/120mg",
+    patterns: [/artemether/i, /malaria/i, /lumefantrine/i],
+  },
+  {
+    code: "CETI_10",
+    label: "Cetirizine 10mg",
+    patterns: [/cetirizine/i, /सेटिरिज़िन/],
+  },
+  {
+    code: "ZINC_20",
+    label: "Zinc Sulphate 20mg",
+    patterns: [/zinc/i, /जिंक/],
+  },
+  {
+    code: "TAB_IBU_400",
+    label: "Ibuprofen 400mg",
+    patterns: [/ibuprofen/i, /इबुप्रोफेन/],
+  },
+  {
+    code: "DOXY_100",
+    label: "Doxycycline 100mg",
+    patterns: [/doxycycline/i, /doxy/i, /डॉक्सीसाइक्लिन/],
+  },
+  {
+    code: "IRON_FOLIC",
+    label: "Iron + Folic Acid 100mg+0.5mg",
+    patterns: [/iron/i, /folic/i, /\bifa\b/i, /आयरन/],
+  },
+  {
+    code: "AZT_250",
+    label: "Azithromycin 250mg",
+    patterns: [/azithromycin/i, /azithro/i, /एज़िथ्रोमाइसिन/],
+  },
+  {
+    code: "SALB_100",
+    label: "Salbutamol Inhaler 100mcg",
+    patterns: [/salbutamol/i, /inhaler/i, /सालबुटामोल/],
+  },
+]
+
+const RECEIVED_REGEX = /received|arrived|delivered|added|got|मिला|मिले|प्राप्त|आया|आए|आली/i
+const ADJUSTMENT_REGEX = /adjust|count|balance|remaining|left|बचा|बचे|स्टॉक|शेष|खत्म|शिल्लक/i
+const CRITICAL_REGEX = /out of stock|stockout|empty|urgent|emergency|critical|खत्म|तुरंत|अर्जेंट|शून्य/i
+const HIGH_REGEX = /low|running out|shortage|कम|कमी/i
+
+function parseAction(segment: string): "received" | "dispensed" | "adjustment" {
+  if (RECEIVED_REGEX.test(segment)) return "received"
+  if (ADJUSTMENT_REGEX.test(segment)) return "adjustment"
+  return "dispensed"
+}
+
+function parseQuantity(segment: string): number {
+  const normalized = segment.replace(/[०-९]/g, (ch) =>
+    String("०१२३४५६७८९".indexOf(ch))
+  )
+  const match = normalized.match(/\b(\d{1,6})\b/)
+  if (!match) return 0
+  return Number.parseInt(match[1], 10)
+}
+
+export function extractStockReport(
+  transcript: string,
+  facilityCode: string | null = null,
+  languageHint: string | null = null
+): VoiceExtractionResult {
+  const clean = transcript.trim()
+  const segments = clean
+    .split(/[,;\n.।]+|\band\b|\bऔर\b|\bआणि\b/i)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  const items: ExtractedStockItem[] = []
+  const seenCodes = new Set<string>()
+
+  for (const segment of segments) {
+    for (const med of MEDICINE_PATTERNS) {
+      if (med.patterns.some((pattern) => pattern.test(segment))) {
+        if (seenCodes.has(med.code)) continue
+        const qty = parseQuantity(segment)
+        const action = parseAction(segment)
+        items.push({
+          medicine: med.label,
+          qty: qty > 0 ? qty : 50,
+          action,
+        })
+        seenCodes.add(med.code)
+      }
+    }
+  }
+
+  // If no segment matched individually, check the whole transcript once
+  if (items.length === 0 && clean.length > 0) {
+    const qty = parseQuantity(clean)
+    const action = parseAction(clean)
+    for (const med of MEDICINE_PATTERNS) {
+      if (med.patterns.some((pattern) => pattern.test(clean))) {
+        items.push({
+          medicine: med.label,
+          qty: qty > 0 ? qty : 50,
+          action,
+        })
+      }
+    }
+  }
+
+  let urgency: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" = "MEDIUM"
+  if (CRITICAL_REGEX.test(clean)) urgency = "CRITICAL"
+  else if (HIGH_REGEX.test(clean)) urgency = "HIGH"
+  else if (items.length > 0 && items.every((i) => i.action === "received")) urgency = "LOW"
+
+  return {
+    items,
+    urgency,
+    _meta: {
+      extractor: "RULE",
+      confidence: items.length > 0 ? 0.84 : 0.45,
+      facility_code: facilityCode,
+      language_hint: languageHint,
+    },
+  }
+}

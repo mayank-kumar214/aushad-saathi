@@ -1,13 +1,14 @@
 import type { NextConfig } from "next"
 
-// Proxy API + WebSocket traffic to the FastAPI backend so the frontend can use
-// relative URLs (`/api/v1/...`, `/ws/...`) transparently in dev and in the
-// hosted demo. Override the target with BACKEND_PROXY_TARGET if the backend is
-// not reachable at the default local address.
-const backend = process.env.BACKEND_PROXY_TARGET || "http://127.0.0.1:8000"
+// When BACKEND_PROXY_TARGET is explicitly set, proxy API + WebSocket traffic
+// to an external FastAPI backend. Otherwise, Next.js built-in route handlers
+// under /app/api/v1 serve the full application API directly.
+const backend = process.env.BACKEND_PROXY_TARGET
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   async rewrites() {
+    if (!backend) return []
     return [
       { source: "/api/:path*", destination: `${backend}/api/:path*` },
       { source: "/ws/:path*", destination: `${backend}/ws/:path*` },

@@ -15,6 +15,7 @@ import { SourceBadge } from "@/components/ui/source-badge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Truck, Plus, ArrowRight, Package } from "lucide-react"
+import { getRoleCapabilities } from "@/lib/rbac"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -67,6 +68,8 @@ export default function TransfersPage() {
     reason: "",
   })
 
+  const [proposeError, setProposeError] = React.useState("")
+
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem("user")
@@ -74,8 +77,10 @@ export default function TransfersPage() {
     } catch {}
   }, [])
 
-  const canApproveOrReject = ["district_officer", "state_officer"].includes(currentRole)
-  const canPerformOperations = ["pharmacist", "district_officer", "state_officer"].includes(currentRole)
+  const caps = getRoleCapabilities(currentRole)
+  const canApproveOrReject = caps.canApproveTransfer
+  const canPerformOperations = caps.canOperateTransfer
+  const canPropose = caps.canProposeTransfer
 
   const { data: transfers, isLoading } = useQuery({
     queryKey: ["transfers", statusFilter, page],
@@ -119,9 +124,10 @@ export default function TransfersPage() {
   const handlePropose = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!proposeForm.from_facility_code || !proposeForm.to_facility_code || !proposeForm.medicine_code || !proposeForm.quantity) {
-      alert("Please select source and destination facilities, medicine, and enter quantity.")
+      setProposeError("Please select source and destination facilities, medicine, and enter quantity.")
       return
     }
+    setProposeError("")
     const data = {
       from_facility_code: proposeForm.from_facility_code,
       to_facility_code: proposeForm.to_facility_code,
@@ -164,9 +170,10 @@ export default function TransfersPage() {
             <h1 className="text-xl font-semibold">Transfers</h1>
             <p className="text-sm text-ink-muted">Inter-facility stock redistribution</p>
           </div>
+          {canPropose && (
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Propose Transfer</Button>
+              <Button><Plus className="h-4 w-4" /> Propose Transfer</Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
@@ -174,6 +181,11 @@ export default function TransfersPage() {
                 <DialogDescription>Create a transfer proposal from source to destination facility.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handlePropose} className="space-y-4">
+                {proposeError && (
+                  <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">
+                    {proposeError}
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="from_facility_code">From Facility (Source)</Label>
@@ -261,6 +273,7 @@ export default function TransfersPage() {
               </form>
             </DialogContent>
           </Dialog>
+          )}
         </div>
 
         {/* Filters */}
@@ -290,14 +303,9 @@ export default function TransfersPage() {
           </CardHeader>
           <CardContent>
             {actionMutation.isError && (
-              <div role="alert" className="mb-4 border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">
+              <div role="alert" className="mb-4 rounded-xl border border-error/25 bg-error/8 px-4 py-3 text-[13px] text-error">
                 {actionMutation.error instanceof Error ? actionMutation.error.message : "Transfer action failed"}
               </div>
-            )}
-            {!canApproveOrReject && ["district_officer", "state_officer"].every(role => role !== currentRole) && currentRole && (
-              <p className="mb-4 text-[14px] text-ink-muted">
-                Approval and rejection are restricted to district and state officers.
-              </p>
             )}
             {isLoading ? (
               <div className="space-y-3" aria-label="Loading transfers">
@@ -589,23 +597,25 @@ export default function TransfersPage() {
           </DialogContent>
         </Dialog>
 
-        {/* OR-Tools Optimizer */}
-        <Card className="border-primary/30">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Brain className="h-5 w-5 text-primary" />
-              OR-Tools Redistribution Optimizer
-            </CardTitle>
-            <Badge variant="info">AI-Powered</Badge>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-ink-muted mb-4">
-              Run the OR-Tools MIP optimizer to generate optimal transfer proposals for a district based on
-              current stock, demand forecasts, distance constraints, and fairness rules.
-            </p>
-            <OptimizerForm />
-          </CardContent>
-        </Card>
+        {/* OR-Tools Optimizer — visible only to roles permitted to propose/approve */}
+        {canApproveOrReject && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                Redistribution Optimizer
+              </CardTitle>
+              <SourceBadge source="DERIVED" />
+            </CardHeader>
+            <CardContent>
+              <p className="mb-4 text-[14px] text-ink-muted">
+                Run the OR-Tools MIP optimizer to generate transfer proposals for a district based on
+                current stock, demand forecasts, distance constraints, and fairness rules.
+              </p>
+              <OptimizerForm />
+            </CardContent>
+          </Card>
+        )}
       </div>
     </AppShell>
   )
@@ -615,6 +625,7 @@ function OptimizerForm() {
   const [district, setDistrict] = React.useState("")
   const [running, setRunning] = React.useState(false)
   const [results, setResults] = React.useState<any[]>([])
+  const [optError, setOptError] = React.useState("")
 
   const { data: districts } = useQuery({
     queryKey: ["districts"],
@@ -624,6 +635,7 @@ function OptimizerForm() {
   const runOptimizer = async () => {
     if (!district) return
     setRunning(true)
+    setOptError("")
     try {
       const res = await fetch(`${API_BASE}/ai/optimize/transfers`, {
         method: "POST",
@@ -637,8 +649,7 @@ function OptimizerForm() {
       const data = await res.json()
       setResults((data.data?.proposals) || [])
     } catch (err) {
-      console.error(err)
-      alert("Optimization failed: " + (err instanceof Error ? err.message : "Unknown error"))
+      setOptError(err instanceof Error ? err.message : "Optimization failed")
     } finally {
       setRunning(false)
     }
@@ -646,6 +657,11 @@ function OptimizerForm() {
 
   return (
     <div className="space-y-4">
+      {optError && (
+        <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">
+          {optError}
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row gap-4 items-end">
         <div className="space-y-2 w-full sm:w-64">
           <Label htmlFor="district">District</Label>

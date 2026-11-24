@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { getRoleCapabilities } from "@/lib/rbac"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -40,10 +41,20 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export default function ForecastsPage() {
   const queryClient = useQueryClient()
+  const [currentRole, setCurrentRole] = React.useState("")
   const [selectedRun, setSelectedRun] = React.useState("")
   const [horizon, setHorizon] = React.useState("14")
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [runError, setRunError] = React.useState("")
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user")
+      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+    } catch {}
+  }, [])
+
+  const canRunForecast = getRoleCapabilities(currentRole).canRunForecast
 
   const runsQuery = useQuery({
     queryKey: ["forecast-runs"],
@@ -108,17 +119,19 @@ export default function ForecastsPage() {
             <h1 className="carbon-display-md text-[32px]">Forecasts</h1>
             <p className="text-[14px] text-ink-muted">Demand projections and stock-out risk</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild><Button>Run forecast</Button></DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Run forecast</DialogTitle><DialogDescription>StatsForecast ensemble for the current scoped network.</DialogDescription></DialogHeader>
-              <form onSubmit={submitRun} className="space-y-4">
-                {runError && <div role="alert" className="border-l-2 border-error bg-surface-1 p-3 text-[14px] text-ink">{runError}</div>}
-                <div className="space-y-2"><Label htmlFor="horizon">Horizon (days)</Label><Input id="horizon" type="number" min="1" max="90" value={horizon} onChange={(event) => setHorizon(event.target.value)} /></div>
-                <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={runMutation.isPending}>{runMutation.isPending ? "Running..." : "Run forecast"}</Button></DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+          {canRunForecast && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild><Button>Run forecast</Button></DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Run forecast</DialogTitle><DialogDescription>StatsForecast ensemble for the current scoped network.</DialogDescription></DialogHeader>
+                <form onSubmit={submitRun} className="space-y-4">
+                  {runError && <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">{runError}</div>}
+                  <div className="space-y-2"><Label htmlFor="horizon">Horizon (days)</Label><Input id="horizon" type="number" min="1" max="90" value={horizon} onChange={(event) => setHorizon(event.target.value)} /></div>
+                  <DialogFooter><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={runMutation.isPending}>{runMutation.isPending ? "Running..." : "Run forecast"}</Button></DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
 
         <Card>

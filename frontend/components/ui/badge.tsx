@@ -13,19 +13,15 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
       <div
         ref={ref}
         className={cn(
-          "inline-flex min-h-6 items-center rounded-full px-2.5 py-1 text-[12px] font-normal",
+          "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium tracking-[0.02em] whitespace-nowrap",
           {
-            "bg-primary text-primary-foreground": variant === "default",
-            "bg-surface-2 text-ink": variant === "secondary",
-            "bg-error text-white": variant === "destructive",
-            "border border-hairline bg-canvas text-ink": variant === "outline",
+            "bg-primary/12 text-primary": variant === "default" || variant === "info",
+            "bg-surface-1 text-ink-muted": variant === "secondary",
+            "bg-error/12 text-error": variant === "destructive",
+            "border border-hairline bg-canvas text-ink-muted": variant === "outline",
+            "bg-success/12 text-success": variant === "success",
+            "bg-warning/14 text-warning": variant === "warning",
           },
-          variant === "success" &&
-            "bg-success/15 text-success",
-          variant === "warning" &&
-            "bg-warning/20 text-ink",
-          variant === "info" &&
-            "bg-primary/10 text-primary",
           className
         )}
         {...props}

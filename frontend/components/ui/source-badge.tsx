@@ -11,7 +11,9 @@ export type SourceType =
   | "OPERATIONAL"
   | "SIMULATED"
 
-export function normalizeSource(source: SourceType | string): "Official" | "Reference" | "Derived" | "Operational" | "Simulated" {
+export function normalizeSource(
+  source: SourceType | string
+): "Official" | "Reference" | "Derived" | "Operational" | "Simulated" {
   const value = String(source).toUpperCase()
   if (value === "OFFICIAL") return "Official"
   if (value === "REFERENCE" || value === "REFERENCE_SEED") return "Reference"
@@ -31,7 +33,7 @@ export function SourceBadge({
   return (
     <span
       className={cn(
-        "inline-flex min-h-6 items-center rounded-full border border-hairline bg-surface-1 px-2.5 py-1 text-[12px] text-ink-muted",
+        "inline-flex items-center text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle whitespace-nowrap",
         className
       )}
     >

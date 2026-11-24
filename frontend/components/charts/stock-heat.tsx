@@ -2,11 +2,15 @@
 
 import * as React from "react"
 import {
-  ChartContainer,
-  ChartTooltipContent,
-  ChartLegend,
-} from "@/components/ui/chart"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell, Tooltip } from "recharts"
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
+  Cell,
+  Tooltip,
+} from "recharts"
 import { cn } from "@/lib/utils"
 import { StatusBadge } from "@/components/ui/status-badge"
 
@@ -23,64 +27,99 @@ interface StockHeatChartProps {
 
 export function StockHeatChart({ data, className }: StockHeatChartProps) {
   return (
-    <div className={cn("w-full h-[300px]", className)}>
-      <ChartContainer config={{ stockLevel: { label: "Stock Level" } }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis type="number" tick={{ fontSize: 11 }} />
-            <YAxis dataKey="facility" type="category" width={120} tick={{ fontSize: 11 }} />
-            <Tooltip
-              content={({ active, payload }: { active?: boolean; payload?: any[] }) => {
-                if (active && payload && payload.length) {
-                  return (
-                    <ChartTooltipContent>
-                      <p className="font-semibold">{payload[0].payload.facility}</p>
-                      <p>Stock: <span className="font-mono">{payload[0].payload.stockLevel}%</span></p>
-                    </ChartTooltipContent>
-                  )
-                }
-                return null
-              }}
-            />
-            <ChartLegend />
-            <Bar
-              dataKey="stockLevel"
-              radius={[0, 4, 4, 0]}
-              maxBarSize={28}
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartContainer>
+    <div className={cn("h-[280px] w-full", className)}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 0, bottom: 4 }}>
+          <CartesianGrid stroke="var(--hairline)" strokeDasharray="3 3" horizontal={false} />
+          <XAxis
+            type="number"
+            domain={[0, 100]}
+            tick={{ fill: "var(--ink-subtle)", fontSize: 11 }}
+            axisLine={{ stroke: "var(--hairline)" }}
+            tickLine={false}
+            unit="%"
+          />
+          <YAxis
+            dataKey="facility"
+            type="category"
+            width={118}
+            tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: "var(--surface-1)" }}
+            content={({ active, payload }: { active?: boolean; payload?: any[] }) => {
+              if (active && payload && payload.length) {
+                return (
+                  <div className="rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-[12px] shadow-md">
+                    <p className="font-medium text-ink">{payload[0].payload.facility}</p>
+                    <p className="mt-0.5 text-ink-muted">
+                      Stock readiness:{" "}
+                      <span className="font-mono font-medium text-ink tabular-nums">
+                        {payload[0].payload.stockLevel}%
+                      </span>
+                    </p>
+                  </div>
+                )
+              }
+              return null
+            }}
+          />
+          <Bar dataKey="stockLevel" radius={[0, 6, 6, 0]} maxBarSize={22}>
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={entry.color} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   )
 }
 
-export function StockHeatTable({ data }: { data: Array<{facility: string; facility_type: string; district: string; balance: number; status: string}> }) {
+export function StockHeatTable({
+  data,
+}: {
+  data: Array<{
+    facility: string
+    facility_type: string
+    district: string
+    balance: number
+    status: string
+  }>
+}) {
   return (
-    <div className="overflow-auto">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto">
+      <table className="w-full text-[13px]">
         <thead>
           <tr className="border-b border-hairline">
-            <th className="text-left p-3 font-semibold text-ink-muted">Facility</th>
-            <th className="text-left p-3 font-semibold text-ink-muted">Type</th>
-            <th className="text-left p-3 font-semibold text-ink-muted">District</th>
-            <th className="text-right p-3 font-semibold text-ink-muted">Balance</th>
-            <th className="text-left p-3 font-semibold text-ink-muted">Status</th>
+            <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink-subtle">
+              Facility
+            </th>
+            <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink-subtle">
+              Type
+            </th>
+            <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink-subtle">
+              District
+            </th>
+            <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-[0.05em] text-ink-subtle">
+              Total Units
+            </th>
+            <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink-subtle">
+              Status
+            </th>
           </tr>
         </thead>
-        <tbody>
-          {data.map((row, i) => (
-            <tr key={row.facility} className={i % 2 === 0 ? "bg-surface-1" : ""}>
-              <td className="p-3 font-semibold">{row.facility}</td>
-              <td className="p-3 text-ink-muted">{row.facility_type}</td>
-              <td className="p-3 text-ink-muted">{row.district}</td>
-              <td className="p-3 text-right font-mono tabular-nums">{row.balance.toLocaleString()}</td>
-              <td className="p-3">
+        <tbody className="divide-y divide-hairline/70">
+          {data.map((row) => (
+            <tr key={row.facility} className="transition-colors hover:bg-surface-1/60">
+              <td className="px-4 py-3 font-medium text-ink">{row.facility}</td>
+              <td className="px-4 py-3 text-ink-muted">{row.facility_type}</td>
+              <td className="px-4 py-3 text-ink-muted">{row.district}</td>
+              <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
+                {row.balance.toLocaleString()}
+              </td>
+              <td className="px-4 py-3">
                 <StatusBadge status={row.status} />
               </td>
             </tr>
