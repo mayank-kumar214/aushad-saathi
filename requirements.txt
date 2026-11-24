@@ -1,0 +1,47 @@
+# =============================================================================
+# Aushad Saathi — Unified Project Requirements
+# Predictive intelligence & redistribution for India's public health drug supply chain
+#
+# Install all dependencies into the shared virtual environment:
+#     pip install -r requirements.txt
+# =============================================================================
+
+# --- Backend Core (FastAPI, Database, Auth, Realtime WebSocket) ---
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+sqlalchemy>=2.0.30,<3.0.0
+alembic>=1.13.0,<2.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.3.0,<3.0.0
+psycopg[binary]>=3.1.0,<4.0.0
+PyJWT>=2.8.0,<3.0.0
+redis>=5.0.0,<6.0.0
+httpx>=0.27.0,<1.0.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.0,<2.0.0
+pandas>=2.2.0,<3.0.0
+numpy>=1.26.0,<3.0.0
+cloudpickle>=3.0.0
+
+# --- AI Engine (StatsForecast, OR-Tools, scikit-learn, Flower Federated) ---
+statsforecast>=2.1.1,<3.0.0
+scikit-learn>=1.5.0,<2.0.0
+scipy>=1.14.0,<2.0.0
+ortools>=9.11.0
+flwr>=1.13.0,<2.0.0
+
+# --- Voice Engine (faster-whisper STT, Gemini NLU, edge-tts / gTTS) ---
+faster-whisper>=1.0.0,<2.0.0
+google-genai>=2.0.0,<3.0.0
+edge-tts>=7.0.0,<8.0.0
+gTTS>=2.5.0,<3.0.0
+
+# --- Data Ingestion, Simulation & Presentation Scripts ---
+requests>=2.31.0,<3.0.0
+kagglehub>=0.3.0,<1.0.0
+faker>=24.0.0,<40.0.0
+python-pptx>=1.0.0
+
+# --- Testing & Quality Assurance ---
+pytest>=8.0.0,<9.0.0
+pytest-asyncio>=0.23.0
