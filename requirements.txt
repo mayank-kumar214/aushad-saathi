@@ -31,6 +31,7 @@ ortools>=9.11.0
 flwr>=1.13.0,<2.0.0
 
 # --- Voice Engine (faster-whisper STT, Gemini NLU, edge-tts / gTTS) ---
+av>=11.0.0,<19.0.0
 faster-whisper>=1.0.0,<2.0.0
 google-genai>=2.0.0,<3.0.0
 edge-tts>=7.0.0,<8.0.0

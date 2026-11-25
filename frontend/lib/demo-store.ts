@@ -144,6 +144,27 @@ export interface TransferRecord {
   dispatched_at: string | null
   delivered_at: string | null
   events: TransferEventRecord[]
+  stock_request_id?: number | null
+}
+
+export interface VoiceStockRequestRecord {
+  id: number
+  request_code: string
+  facility_id: number
+  facility_code: string
+  facility_name: string
+  district_id: number | null
+  district_name: string | null
+  medicine_id: number
+  medicine_code: string
+  medicine_name: string
+  quantity: number
+  priority: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW"
+  status: "PENDING" | "PROPOSED" | "FULFILLED"
+  transcript: string
+  submitted_by_user_id: number
+  created_at: string
+  linked_transfer_id: number | null
 }
 
 export interface ForecastRunRecord {
@@ -358,6 +379,7 @@ export class DemoStore {
   dailyBurnRate: Map<string, number> = new Map()
   alerts: AlertRecord[] = []
   transfers: TransferRecord[] = []
+  voiceStockRequests: VoiceStockRequestRecord[] = []
   forecastRuns: ForecastRunRecord[] = []
   forecastPredictions: ForecastPredictionRecord[] = []
   anomalies: AnomalyRecord[] = []
@@ -371,6 +393,7 @@ export class DemoStore {
   private nextAlertId = 1
   private nextTransferId = 1
   private nextTransferEventId = 1
+  private nextVoiceStockRequestId = 1
   private nextForecastRunId = 1
   private nextAnomalyId = 1
   private nextNotificationId = 1
@@ -840,74 +863,86 @@ export class DemoStore {
     }
   }
 
-  runStockAlertPass(facilityId: number) {
-    const fac = this.facilities.find((f) => f.id === facilityId)
-    if (!fac) return
-    const tracked = this.getTrackedPairs(new Set([facilityId]))
-    for (const { medId, balance } of tracked.values()) {
-      const med = this.medicines.find((m) => m.id === medId)
-      if (!med) continue
-      const existingOpen = this.alerts.find(
+  runStockAlertPass(facilityOrIds: number | Set<number>) {
+    const facilityIds = typeof facilityOrIds === "number" ? new Set([facilityOrIds]) : facilityOrIds
+    const facilityById = new Map(this.facilities.map((facility) => [facility.id, facility]))
+    const medicineById = new Map(this.medicines.map((medicine) => [medicine.id, medicine]))
+    const tracked = this.getTrackedPairs(facilityIds)
+    for (const { facId, medId, balance } of tracked.values()) {
+      const fac = facilityById.get(facId)
+      const med = medicineById.get(medId)
+      if (!fac || !med) continue
+      const stockAlerts = this.alerts.filter(
         (a) =>
-          a.facility_id === facilityId &&
+          a.facility_id === facId &&
           a.medicine_id === medId &&
-          a.status === "OPEN" &&
           (a.alert_type === "STOCK_OUT" || a.alert_type === "STOCK_LOW")
       )
+      const existingActive =
+        stockAlerts.find((a) => a.status === "OPEN") ??
+        stockAlerts.find((a) => a.status === "ACK")
 
-      if (balance <= 0) {
-        if (existingOpen) {
-          existingOpen.alert_type = "STOCK_OUT"
-          existingOpen.severity = "CRITICAL"
-          existingOpen.title = `${med.name} stock-out at ${fac.name}`
-          existingOpen.message = `${med.name} (${med.medicine_code}) balance reached 0 ${med.unit}s at ${fac.name} (${fac.facility_code}). Immediate redistribution required.`
-        } else {
-          this.alerts.unshift({
-            id: this.nextAlertId++,
-            alert_type: "STOCK_OUT",
-            severity: "CRITICAL",
-            title: `${med.name} stock-out at ${fac.name}`,
-            message: `${med.name} (${med.medicine_code}) balance reached 0 ${med.unit}s at ${fac.name} (${fac.facility_code}). Immediate redistribution required.`,
-            facility_id: fac.id,
-            facility_code: fac.facility_code,
-            clinic_name: fac.name,
-            district: fac.district,
-            district_name: fac.district,
-            medicine_id: med.id,
-            medicine_code: med.medicine_code,
-            medicine_name: med.name,
-            status: "OPEN",
-            created_by_source: "stock_alert_pass",
-            created_at: isoDaysOffset(0),
-            items_json: { balance, threshold: med.reorder_threshold },
-          })
+      if (balance > med.reorder_threshold) {
+        for (const alert of stockAlerts) {
+          if (alert.status !== "CLOSED") alert.status = "CLOSED"
         }
-      } else if (balance <= med.reorder_threshold) {
-        if (!existingOpen) {
-          const doc = this.computeDaysOfCover(fac.id, med.id, balance)
-          this.alerts.unshift({
-            id: this.nextAlertId++,
-            alert_type: "STOCK_LOW",
-            severity: med.criticality === "CRITICAL" || (doc !== null && doc <= 4) ? "HIGH" : "MEDIUM",
-            title: `Low stock: ${med.name} at ${fac.name}`,
-            message: `${med.name} at ${fac.name} is at ${balance} ${med.unit}s (reorder threshold ${med.reorder_threshold}, ~${doc ?? "—"} days of cover).`,
-            facility_id: fac.id,
-            facility_code: fac.facility_code,
-            clinic_name: fac.name,
-            district: fac.district,
-            district_name: fac.district,
-            medicine_id: med.id,
-            medicine_code: med.medicine_code,
-            medicine_name: med.name,
-            status: "OPEN",
-            created_by_source: "stock_alert_pass",
-            created_at: isoDaysOffset(0),
-            items_json: { balance, threshold: med.reorder_threshold, days_of_cover: doc },
-          })
-        }
-      } else if (existingOpen) {
-        existingOpen.status = "CLOSED"
+        continue
       }
+
+      const isOut = balance <= 0
+      const daysOfCover = isOut ? 0 : this.computeDaysOfCover(fac.id, med.id, balance)
+      const severity: AlertRecord["severity"] = isOut
+        ? "CRITICAL"
+        : med.criticality === "CRITICAL" || (daysOfCover !== null && daysOfCover <= 4)
+          ? "HIGH"
+          : "MEDIUM"
+      const title = isOut
+        ? `${med.name} stock-out at ${fac.name}`
+        : `Low stock: ${med.name} at ${fac.name}`
+      const message = isOut
+        ? `${med.name} (${med.medicine_code}) balance reached 0 ${med.unit}s at ${fac.name} (${fac.facility_code}). Immediate redistribution required.`
+        : `${med.name} at ${fac.name} is at ${balance} ${med.unit}s (reorder threshold ${med.reorder_threshold}, ~${daysOfCover ?? "—"} days of cover).`
+
+      if (existingActive) {
+        existingActive.alert_type = isOut ? "STOCK_OUT" : "STOCK_LOW"
+        existingActive.severity = severity
+        existingActive.title = title
+        existingActive.message = message
+        existingActive.items_json = {
+          balance,
+          threshold: med.reorder_threshold,
+          days_of_cover: daysOfCover,
+        }
+        for (const alert of stockAlerts) {
+          if (alert !== existingActive && alert.status !== "CLOSED") alert.status = "CLOSED"
+        }
+        continue
+      }
+
+      // A closed alert with a still-low balance represents a newly active issue.
+      this.alerts.unshift({
+        id: this.nextAlertId++,
+        alert_type: isOut ? "STOCK_OUT" : "STOCK_LOW",
+        severity,
+        title,
+        message,
+        facility_id: fac.id,
+        facility_code: fac.facility_code,
+        clinic_name: fac.name,
+        district: fac.district,
+        district_name: fac.district,
+        medicine_id: med.id,
+        medicine_code: med.medicine_code,
+        medicine_name: med.name,
+        status: "OPEN",
+        created_by_source: "stock_alert_pass",
+        created_at: isoDaysOffset(0),
+        items_json: {
+          balance,
+          threshold: med.reorder_threshold,
+          days_of_cover: daysOfCover,
+        },
+      })
     }
   }
 
@@ -1588,6 +1623,105 @@ export class DemoStore {
     return entry
   }
 
+  createVoiceStockRequests(
+    user: UserRecord,
+    body: {
+      facility_code?: string | null
+      transcript: string
+      urgency?: string
+      items: Array<{ medicine?: unknown; medicine_code?: unknown; qty?: unknown; action?: unknown }>
+    }
+  ): VoiceStockRequestRecord[] {
+    if (!(["pharmacist", "asha"] as RoleSlug[]).includes(user.role_slug)) {
+      throw new ApiError(403, "only frontline facility users can submit voice stock requests")
+    }
+    if (!user.facility_id) throw new ApiError(403, "your account is not assigned to a facility")
+
+    const facility = this.facilities.find((f) => f.id === user.facility_id)
+    if (!facility) throw new ApiError(404, "your assigned facility was not found")
+    if (body.facility_code && body.facility_code !== facility.facility_code) {
+      throw new ApiError(403, "you can only submit a request for your assigned facility")
+    }
+
+    const transcript = String(body.transcript || "").trim()
+    if (!transcript) throw new ApiError(400, "transcript is required")
+    const shortageItems = Array.isArray(body.items)
+      ? body.items.filter((item) => String(item.action || "").toLowerCase() === "shortage")
+      : []
+    if (shortageItems.length === 0) {
+      throw new ApiError(400, "mark at least one extracted item as Shortage / needed")
+    }
+
+    const urgency = String(body.urgency || "HIGH").toUpperCase()
+    const priority: VoiceStockRequestRecord["priority"] = ["CRITICAL", "HIGH", "MEDIUM", "LOW"].includes(urgency)
+      ? (urgency as VoiceStockRequestRecord["priority"])
+      : "HIGH"
+    const createdAt = new Date().toISOString()
+    const created: VoiceStockRequestRecord[] = []
+
+    for (const item of shortageItems) {
+      const medicineIdentifier = String(item.medicine_code || item.medicine || "").trim()
+      const normalizedIdentifier = medicineIdentifier.toLowerCase().replace(/[^a-z0-9]/g, "")
+      const medicine = this.medicines.find((candidate) => candidate.medicine_code.toLowerCase() === medicineIdentifier.toLowerCase()) ??
+        this.medicines.find((candidate) => {
+          const normalizedName = candidate.name.toLowerCase().replace(/[^a-z0-9]/g, "")
+          return normalizedName === normalizedIdentifier || normalizedName.startsWith(normalizedIdentifier)
+        })
+      if (!medicine) throw new ApiError(400, `could not match medicine '${medicineIdentifier}' to the formulary`)
+
+      const quantity = Number(item.qty)
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        throw new ApiError(400, `quantity for ${medicine.name} must be a positive whole number`)
+      }
+
+      const id = this.nextVoiceStockRequestId++
+      const request: VoiceStockRequestRecord = {
+        id,
+        request_code: `VSR-${String(id).padStart(4, "0")}`,
+        facility_id: facility.id,
+        facility_code: facility.facility_code,
+        facility_name: facility.name,
+        district_id: facility.district_id,
+        district_name: facility.district ?? this.districts.find((district) => district.id === facility.district_id)?.name ?? null,
+        medicine_id: medicine.id,
+        medicine_code: medicine.medicine_code,
+        medicine_name: medicine.name,
+        quantity,
+        priority,
+        status: "PENDING",
+        transcript,
+        submitted_by_user_id: user.id,
+        created_at: createdAt,
+        linked_transfer_id: null,
+      }
+      this.voiceStockRequests.unshift(request)
+      created.push(request)
+    }
+
+    return created
+  }
+
+  listVoiceStockRequests(user: UserRecord) {
+    const visibleRequests = this.voiceStockRequests.filter((request) => {
+      if (user.access_scope === "phc" || user.access_scope === "asha") {
+        return request.facility_id === user.facility_id
+      }
+      if (user.access_scope === "district") return request.district_id === user.district_id
+      if (user.access_scope === "state") {
+        const facility = this.facilities.find((candidate) => candidate.id === request.facility_id)
+        return facility?.state_code === user.state_code
+      }
+      return user.access_scope === "national"
+    })
+
+    return visibleRequests
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((request) => ({
+        ...request,
+        linked_transfer_status: this.transfers.find((transfer) => transfer.id === request.linked_transfer_id)?.status ?? null,
+      }))
+  }
+
   createTransfer(
     user: UserRecord,
     body: {
@@ -1598,16 +1732,44 @@ export class DemoStore {
       priority?: TransferRecord["priority"]
       reason?: string
       optimization_source?: string
+      stock_request_id?: number
     }
   ): TransferRecord {
+    if (user.role_slug !== "district_officer" && user.role_slug !== "state_officer") {
+      throw new ApiError(403, "only district or state officers can propose transfers")
+    }
     const src = this.facilities.find((f) => f.facility_code === body.from_facility_code)
     const dst = this.facilities.find((f) => f.facility_code === body.to_facility_code)
     const med = this.medicines.find((m) => m.medicine_code === body.medicine_code)
     if (!src || !dst || !med) throw new ApiError(404, "facility/medicine not found")
+    if (user.access_scope === "district" && (src.district_id !== user.district_id || dst.district_id !== user.district_id)) {
+      throw new ApiError(403, "district officers can only propose transfers within their district")
+    }
+    if (user.access_scope === "state" && (src.state_code !== user.state_code || dst.state_code !== user.state_code)) {
+      throw new ApiError(403, "state officers can only propose transfers within their state")
+    }
     if (src.id === dst.id) throw new ApiError(400, "source and destination must differ")
     if (!Number.isInteger(body.quantity) || body.quantity <= 0) {
       throw new ApiError(400, "quantity must be a positive integer")
     }
+
+    const linkedRequest = body.stock_request_id
+      ? this.voiceStockRequests.find((request) => request.id === body.stock_request_id)
+      : undefined
+    if (body.stock_request_id && !linkedRequest) throw new ApiError(404, "voice stock request not found")
+    if (linkedRequest) {
+      if (linkedRequest.status !== "PENDING") throw new ApiError(409, "this voice request already has a transfer proposal")
+      if (linkedRequest.facility_id !== dst.id || linkedRequest.medicine_id !== med.id) {
+        throw new ApiError(400, "proposal destination and medicine must match the voice request")
+      }
+      if (user.access_scope === "district" && linkedRequest.district_id !== user.district_id) {
+        throw new ApiError(403, "voice request is outside your district")
+      }
+      if (user.access_scope === "state" && dst.state_code !== user.state_code) {
+        throw new ApiError(403, "voice request is outside your state")
+      }
+    }
+
     const now = new Date().toISOString()
     const id = this.nextTransferId++
     const transfer: TransferRecord = {
@@ -1628,6 +1790,7 @@ export class DemoStore {
       created_at: now,
       dispatched_at: null,
       delivered_at: null,
+      stock_request_id: linkedRequest?.id ?? null,
       events: [
         {
           id: this.nextTransferEventId++,
@@ -1640,6 +1803,10 @@ export class DemoStore {
       ],
     }
     this.transfers.unshift(transfer)
+    if (linkedRequest) {
+      linkedRequest.status = "PROPOSED"
+      linkedRequest.linked_transfer_id = transfer.id
+    }
     return transfer
   }
 
@@ -1713,6 +1880,14 @@ export class DemoStore {
       note: note?.trim() || null,
       provenance: "OPERATIONAL",
     })
+    if (transfer.stock_request_id) {
+      const linkedRequest = this.voiceStockRequests.find((request) => request.id === transfer.stock_request_id)
+      if (linkedRequest && action === "DELIVERED") linkedRequest.status = "FULFILLED"
+      if (linkedRequest && (action === "REJECTED" || action === "CANCELLED")) {
+        linkedRequest.status = "PENDING"
+        linkedRequest.linked_transfer_id = null
+      }
+    }
     return transfer
   }
 
@@ -1723,15 +1898,35 @@ export class DemoStore {
     const districtFacs = this.facilities.filter((f) => f.district_id === districtId)
     const dw = districtFacs.find((f) => f.facility_type === "DW") ?? districtFacs[0]
     const proposals: TransferProposal[] = []
+    const pendingStatuses: TransferRecord["status"][] = ["PROPOSED", "APPROVED", "DISPATCHED", "IN_TRANSIT"]
+
+    const pendingInbound = (facilityId: number, medicineId: number) =>
+      this.transfers
+        .filter((transfer) =>
+          transfer.to_facility_id === facilityId &&
+          transfer.medicine_id === medicineId &&
+          pendingStatuses.includes(transfer.status)
+        )
+        .reduce((total, transfer) => total + transfer.quantity, 0)
+
+    const pendingOutbound = (facilityId: number, medicineId: number) =>
+      this.transfers
+        .filter((transfer) =>
+          transfer.from_facility_id === facilityId &&
+          transfer.medicine_id === medicineId &&
+          pendingStatuses.includes(transfer.status)
+        )
+        .reduce((total, transfer) => total + transfer.quantity, 0)
 
     for (const dst of districtFacs) {
       if (dst.facility_type === "DW") continue
       for (const med of this.medicines) {
         const balance = this.getBalance(dst.id, med.id)
+        const inbound = pendingInbound(dst.id, med.id)
         const burn = this.dailyBurnRate.get(this.key(dst.id, med.id))
         if (burn === undefined) continue // not tracked at this facility
         const target = Math.max(med.reorder_threshold * 2, Math.ceil(burn * horizonDays))
-        const deficit = target - balance
+        const deficit = target - balance - inbound
         if (deficit <= 0) continue
 
         // Pick best donor (prefer DW or surplus PHC in district)
@@ -1739,7 +1934,7 @@ export class DemoStore {
         let donorSurplus = 0
         for (const candidate of districtFacs) {
           if (candidate.id === dst.id) continue
-          const cBal = this.getBalance(candidate.id, med.id)
+          const cBal = this.getBalance(candidate.id, med.id) - pendingOutbound(candidate.id, med.id)
           const reserve = candidate.facility_type === "DW" ? med.reorder_threshold : med.reorder_threshold * 2
           const surplus = cBal - reserve
           if (surplus > donorSurplus) {
@@ -1748,8 +1943,9 @@ export class DemoStore {
           }
         }
         if (!donor && dw && dw.id !== dst.id) {
-          donor = dw
-          donorSurplus = deficit
+          const dwAvailable = this.getBalance(dw.id, med.id) - pendingOutbound(dw.id, med.id)
+          donorSurplus = Math.max(0, dwAvailable - med.reorder_threshold)
+          if (donorSurplus > 0) donor = dw
         }
         if (!donor || donorSurplus <= 0) continue
 
@@ -1772,7 +1968,7 @@ export class DemoStore {
           quantity: qty,
           priority,
           distance_km: distKm,
-          reason: `Covers ${horizonDays}d projected demand (${balance} on hand vs ${target} target; ${distKm} km route)`,
+          reason: `Covers ${horizonDays}d projected demand (${balance} on hand + ${inbound} already in transfer vs ${target} target; ${distKm} km route)`,
         })
       }
     }
@@ -1824,6 +2020,16 @@ const globalForStore = globalThis as unknown as { __aushadSaathiStore?: DemoStor
 export function getDemoStore(): DemoStore {
   if (!globalForStore.__aushadSaathiStore) {
     globalForStore.__aushadSaathiStore = new DemoStore()
+  } else if (!(globalForStore.__aushadSaathiStore instanceof DemoStore)) {
+    // Next dev hot reload can keep the global demo data while replacing this
+    // module's class definition. Move the existing instance onto the new
+    // prototype so newly added API methods are available without discarding
+    // the user's current demo session.
+    const existingStore = globalForStore.__aushadSaathiStore
+    Object.setPrototypeOf(existingStore, DemoStore.prototype)
+    const mutableState = existingStore as unknown as Record<string, unknown>
+    if (!Array.isArray(mutableState.voiceStockRequests)) mutableState.voiceStockRequests = []
+    if (typeof mutableState.nextVoiceStockRequestId !== "number") mutableState.nextVoiceStockRequestId = 1
   }
   return globalForStore.__aushadSaathiStore
 }

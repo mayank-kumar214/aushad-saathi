@@ -1,7 +1,8 @@
 export interface ExtractedStockItem {
+  medicine_code?: string
   medicine: string
   qty: number
-  action: "received" | "dispensed" | "adjustment"
+  action: "received" | "dispensed" | "adjustment" | "shortage"
 }
 
 export interface VoiceExtractionResult {
@@ -25,7 +26,7 @@ const MEDICINE_PATTERNS: MedicinePattern[] = [
   {
     code: "PARA_500",
     label: "Paracetamol 500mg",
-    patterns: [/paracetamol/i, /para\b/i, /पैरासिटामोल/, /पेरासिटामोल/, /pcm\b/i],
+    patterns: [/paracetamol/i, /peracetamol/i, /paracetemol/i, /para\b/i, /पैरासिटामोल/, /पेरासिटामोल/, /pcm\b/i],
   },
   {
     code: "ORS_LOW",
@@ -106,12 +107,14 @@ const MEDICINE_PATTERNS: MedicinePattern[] = [
 
 const RECEIVED_REGEX = /received|arrived|delivered|added|got|मिला|मिले|प्राप्त|आया|आए|आली/i
 const ADJUSTMENT_REGEX = /adjust|count|balance|remaining|left|बचा|बचे|स्टॉक|शेष|खत्म|शिल्लक/i
+const SHORTAGE_REGEX = /shortage|short|out of stock|stock\s*out|\bneed(?:ed)?\b|\brequir(?:e|ed)\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
 const CRITICAL_REGEX = /out of stock|stockout|empty|urgent|emergency|critical|खत्म|तुरंत|अर्जेंट|शून्य/i
-const HIGH_REGEX = /low|running out|shortage|कम|कमी/i
+const HIGH_REGEX = /low|running out|shortage|\bneed(?:ed)?\b|\brequir(?:e|ed)\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
 
-function parseAction(segment: string): "received" | "dispensed" | "adjustment" {
+function parseAction(segment: string): "received" | "dispensed" | "adjustment" | "shortage" {
   if (RECEIVED_REGEX.test(segment)) return "received"
   if (ADJUSTMENT_REGEX.test(segment)) return "adjustment"
+  if (SHORTAGE_REGEX.test(segment)) return "shortage"
   return "dispensed"
 }
 
@@ -145,6 +148,7 @@ export function extractStockReport(
         const qty = parseQuantity(segment)
         const action = parseAction(segment)
         items.push({
+          medicine_code: med.code,
           medicine: med.label,
           qty: qty > 0 ? qty : 50,
           action,
@@ -161,6 +165,7 @@ export function extractStockReport(
     for (const med of MEDICINE_PATTERNS) {
       if (med.patterns.some((pattern) => pattern.test(clean))) {
         items.push({
+          medicine_code: med.code,
           medicine: med.label,
           qty: qty > 0 ? qty : 50,
           action,

@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from ortools.linear_solver import pywraplp
+from sqlalchemy import select
 
 if TYPE_CHECKING:  # pragma: no cover
     from sqlalchemy.orm import Session
@@ -44,13 +45,17 @@ def solve_transfers(
     # Candidate sources: DISTRICT WAREHOUSE (DW) in this district
     # NB: use scalars() so we get Facility ORM objects, not Row wrappers.
     sources = db.scalars(
-        db.query(Facility).filter(Facility.district_id == district_id,
-                                  Facility.facility_type == "DW")
+        select(Facility).where(
+            Facility.district_id == district_id,
+            Facility.facility_type == "DW",
+        )
     ).all()
     # Candidate sinks: PHCs/CHCs in this district with positive forecast demand
     sinks = db.scalars(
-        db.query(Facility).filter(Facility.district_id == district_id,
-                                  Facility.facility_type.in_(["PHC", "CHC"]))
+        select(Facility).where(
+            Facility.district_id == district_id,
+            Facility.facility_type.in_(["PHC", "CHC"]),
+        )
     ).all()
 
     if not sources or not sinks:
@@ -59,7 +64,9 @@ def solve_transfers(
     source = sources[0]  # assume one DW per district for now
 
     # Get current stock for all medicines at source + each sink
-    medicines = db.scalars(db.query(Medicine).filter(Medicine.is_active.is_(True))).all()
+    medicines = db.scalars(
+        select(Medicine).where(Medicine.is_active.is_(True))
+    ).all()
 
     proposals = []
 

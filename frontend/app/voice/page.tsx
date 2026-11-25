@@ -28,12 +28,23 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json()
 }
 
+function asArrayData(value: unknown): any[] {
+  if (Array.isArray(value)) return value
+  if (value && typeof value === "object") {
+    const data = (value as { data?: unknown }).data
+    if (Array.isArray(data)) return data
+  }
+  return []
+}
+
 export default function VoicePage() {
   const [isRecording, setIsRecording] = React.useState(false)
   const [transcript, setTranscript] = React.useState("")
   const [extracted, setExtracted] = React.useState<any>(null)
   const [ttsAudio, setTtsAudio] = React.useState<string | null>(null)
   const [processing, setProcessing] = React.useState(false)
+  const [submittingRequest, setSubmittingRequest] = React.useState(false)
+  const [requestSubmitted, setRequestSubmitted] = React.useState(false)
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
   const [facilityCode, setFacilityCode] = React.useState("")
@@ -41,9 +52,10 @@ export default function VoicePage() {
   const audioChunksRef = React.useRef<Blob[]>([])
   const audioRef = React.useRef<HTMLAudioElement>(null)
 
-  const facilitiesQuery = useQuery({
+  const facilitiesQuery = useQuery<unknown, Error, any[]>({
     queryKey: ["facilities"],
-    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result.data ?? []),
+    queryFn: async () => asArrayData(await fetchJson<unknown>("/facilities")),
+    select: asArrayData,
   })
 
   const blobToBase64 = (blob: Blob): Promise<string> =>
@@ -56,6 +68,7 @@ export default function VoicePage() {
 
   const processAudio = async (audioBase64: string) => {
     setProcessing(true)
+    setRequestSubmitted(false)
     setError("")
     setSuccess("")
     try {
@@ -65,10 +78,10 @@ export default function VoicePage() {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ audio_base64: audioBase64, facility_code: facilityCode || null, language_hint: "hi" }),
+        body: JSON.stringify({ audio_base64: audioBase64, facility_code: facilityCode || null, language_hint: null }),
       })
-      if (!response.ok) throw new Error("Voice processing failed")
       const envelope = await response.json()
+      if (!response.ok) throw new Error(envelope.detail || "Voice processing failed")
       const data = envelope.data || envelope
       setTranscript(data.transcript || data.stt_transcript || "")
       setExtracted(data.extracted || data.extraction_json || null)
@@ -118,6 +131,7 @@ export default function VoicePage() {
       return
     }
     setProcessing(true)
+    setRequestSubmitted(false)
     setError("")
     setSuccess("")
     try {
@@ -140,17 +154,61 @@ export default function VoicePage() {
     }
   }
 
+  const items = extracted?.items ?? []
+  const shortageItems = items.filter((item: any) => item.action === "shortage")
+
   const updateItem = (index: number, field: "medicine" | "qty" | "action", value: string) => {
+    setRequestSubmitted(false)
     setExtracted((current: any) => ({
       ...current,
       items: (current?.items || []).map((item: any, itemIndex: number) =>
-        itemIndex === index ? { ...item, [field]: field === "qty" ? Number(value) : value } : item
+        itemIndex === index
+          ? {
+              ...item,
+              ...(field === "medicine" ? { medicine_code: undefined } : {}),
+              [field]: field === "qty" ? Number(value) : value,
+            }
+          : item
       ),
     }))
   }
 
-  const confirmItems = () => {
-    setSuccess("Extracted items confirmed. Correct any remaining details before saving stock.")
+  const submitShortageRequests = async () => {
+    if (shortageItems.length === 0) {
+      setError("Mark at least one item as Shortage / needed before sending it to the district.")
+      return
+    }
+
+    setSubmittingRequest(true)
+    setError("")
+    setSuccess("")
+    try {
+      const response = await fetch(`${API_BASE}/voice/requests`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          facility_code: facilityCode || null,
+          transcript,
+          urgency: extracted?.urgency || "HIGH",
+          items: shortageItems,
+        }),
+      })
+      const envelope = await response.json()
+      if (!response.ok) throw new Error(envelope.detail || "Could not send the request to the district")
+      const requests = envelope.data?.requests || []
+      const requestCodes = requests.map((request: any) => request.request_code).filter(Boolean).join(", ")
+      setRequestSubmitted(true)
+      setSuccess(
+        `${requests.length} shortage request${requests.length === 1 ? "" : "s"} sent to ${requests[0]?.district_name || "the district"}${requestCodes ? ` (${requestCodes})` : ""}. No stock changed.`
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the request to the district")
+    } finally {
+      setSubmittingRequest(false)
+    }
   }
 
   const clearAll = () => {
@@ -159,9 +217,8 @@ export default function VoicePage() {
     setTtsAudio(null)
     setError("")
     setSuccess("")
+    setRequestSubmitted(false)
   }
-
-  const items = extracted?.items ?? []
 
   return (
     <AppShell>
@@ -191,7 +248,7 @@ export default function VoicePage() {
               <SelectTrigger id="voice-facility" className="mt-2"><SelectValue placeholder="Auto-detect / अपने आप पहचानें" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="">Auto-detect</SelectItem>
-                {(facilitiesQuery.data ?? []).map((facility: any) => (
+                {asArrayData(facilitiesQuery.data).map((facility: any) => (
                   <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>
                 ))}
               </SelectContent>
@@ -244,7 +301,11 @@ export default function VoicePage() {
               className="min-h-32 w-full resize-y rounded-xl border border-hairline-strong bg-canvas p-4 text-[15px] text-ink placeholder:text-ink-subtle transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               placeholder="Speak or enter Hindi / English text / बोलें या लिखें (e.g., PHC Kheda mein 500 Paracetamol aaye)"
               value={transcript}
-              onChange={(event) => setTranscript(event.target.value)}
+              onChange={(event) => {
+                setTranscript(event.target.value)
+                setExtracted(null)
+                setRequestSubmitted(false)
+              }}
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="outline" onClick={extractText} disabled={processing || !transcript.trim()}>
@@ -290,15 +351,30 @@ export default function VoicePage() {
                               <SelectItem value="received">Received</SelectItem>
                               <SelectItem value="dispensed">Dispensed</SelectItem>
                               <SelectItem value="adjustment">Adjustment</SelectItem>
+                              <SelectItem value="shortage">Shortage / needed</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                       </CardContent>
                     </Card>
                   ))}
-                  <Button className="w-full sm:w-auto" onClick={confirmItems}>
-                    <CheckCircle className="mr-2 h-4 w-4" />Confirm items / पुष्टि करें
+                  <Button
+                    className="w-full sm:w-auto"
+                    onClick={submitShortageRequests}
+                    disabled={submittingRequest || requestSubmitted || shortageItems.length === 0}
+                  >
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                    {submittingRequest
+                      ? "Sending to district..."
+                      : requestSubmitted
+                        ? "Request sent"
+                        : "Send shortage request to district"}
                   </Button>
+                  <p className="text-[13px] text-ink-muted">
+                    {shortageItems.length > 0
+                      ? "The District Officer will review this request and decide whether to propose a transfer. Sending it does not change stock."
+                      : "Choose Shortage / needed in the Action menu to send this spoken request to the District Officer."}
+                  </p>
                 </div>
               ) : (
                 <EmptyState title="No stock items detected" description="Correct the transcript or try extraction again." />
@@ -320,9 +396,15 @@ export default function VoicePage() {
               {isRecording ? <MicOff className="mr-2 h-5 w-5" /> : <Mic className="mr-2 h-5 w-5" />}
               {isRecording ? "Stop / रोकें" : "Start / शुरू"}
             </Button>
-            {items.length > 0 && (
-              <Button type="button" variant="outline" className="flex-1" onClick={confirmItems}>
-                Confirm / पुष्टि
+            {shortageItems.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={submitShortageRequests}
+                disabled={submittingRequest || requestSubmitted}
+              >
+                {submittingRequest ? "Sending..." : requestSubmitted ? "Request sent" : "Send request"}
               </Button>
             )}
           </div>

@@ -32,6 +32,15 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
+function asArrayData(value: unknown): any[] {
+  if (Array.isArray(value)) return value
+  if (value && typeof value === "object") {
+    const data = (value as { data?: unknown }).data
+    if (Array.isArray(data)) return data
+  }
+  return []
+}
+
 const statusColor = (s: string) => ({
   PROPOSED: "info",
   APPROVED: "success",
@@ -59,6 +68,7 @@ export default function TransfersPage() {
   const [rejectReason, setRejectReason] = React.useState("")
   const [rejectError, setRejectError] = React.useState("")
   const [detailTransfer, setDetailTransfer] = React.useState<any>(null)
+  const [linkedStockRequestId, setLinkedStockRequestId] = React.useState<number | null>(null)
   const [proposeForm, setProposeForm] = React.useState({
     from_facility_code: "",
     to_facility_code: "",
@@ -89,21 +99,32 @@ export default function TransfersPage() {
     ).then(r => r ?? { data: [], total: 0 }),
   })
 
-  const { data: facilities = [] } = useQuery({
-    queryKey: ["facilities"],
-    queryFn: () => fetchJson<{ data: any[] }>("/facilities").then(r => r.data ?? []),
+  const { data: voiceRequests, isLoading: requestsLoading, error: requestsError } = useQuery<unknown, Error, any[]>({
+    queryKey: ["voice-requests"],
+    queryFn: async () => asArrayData(await fetchJson<unknown>("/voice/requests")),
+    select: asArrayData,
+    enabled: canApproveOrReject,
   })
 
-  const { data: medicines = [] } = useQuery({
+  const { data: facilities = [] } = useQuery<unknown, Error, any[]>({
+    queryKey: ["facilities"],
+    queryFn: async () => asArrayData(await fetchJson<unknown>("/facilities")),
+    select: asArrayData,
+  })
+
+  const { data: medicines = [] } = useQuery<unknown, Error, any[]>({
     queryKey: ["medicines"],
-    queryFn: () => fetchJson<{ data: any[] }>("/medicines").then(r => r.data ?? []),
+    queryFn: async () => asArrayData(await fetchJson<unknown>("/medicines")),
+    select: asArrayData,
   })
 
   const proposeMutation = useMutation({
     mutationFn: (body: any) => fetchJson("/transfers", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transfers"] })
+      queryClient.invalidateQueries({ queryKey: ["voice-requests"] })
       setDialogOpen(false)
+      setLinkedStockRequestId(null)
     },
   })
 
@@ -115,6 +136,7 @@ export default function TransfersPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transfers"] })
+      queryClient.invalidateQueries({ queryKey: ["voice-requests"] })
       setRejectTransfer(null)
       setRejectReason("")
       setRejectError("")
@@ -135,8 +157,40 @@ export default function TransfersPage() {
       quantity: parseInt(proposeForm.quantity, 10),
       priority: proposeForm.priority,
       reason: proposeForm.reason || "Manual transfer proposal",
+      ...(linkedStockRequestId ? { stock_request_id: linkedStockRequestId } : {}),
     }
     proposeMutation.mutate(data)
+  }
+
+  const openProposalForRequest = (request: any) => {
+    const source = facilities.find(
+      (facility: any) => facility.facility_type === "DW" && facility.district_id === request.district_id
+    )
+    setLinkedStockRequestId(request.id)
+    setProposeError("")
+    setProposeForm({
+      from_facility_code: source?.facility_code || "",
+      to_facility_code: request.facility_code,
+      medicine_code: request.medicine_code,
+      quantity: String(request.quantity),
+      priority: request.priority,
+      reason: `Voice request ${request.request_code}: ${request.transcript}`.slice(0, 240),
+    })
+    setDialogOpen(true)
+  }
+
+  const openProposalForRecommendation = (recommendation: any) => {
+    setLinkedStockRequestId(null)
+    setProposeError("")
+    setProposeForm({
+      from_facility_code: recommendation.from_facility_code,
+      to_facility_code: recommendation.to_facility_code,
+      medicine_code: recommendation.medicine_code,
+      quantity: String(recommendation.quantity),
+      priority: recommendation.priority,
+      reason: `Reviewed optimizer recommendation: ${recommendation.reason}`.slice(0, 240),
+    })
+    setDialogOpen(true)
   }
 
   const statusOptions = ["PROPOSED", "APPROVED", "DISPATCHED", "IN_TRANSIT", "DELIVERED", "REJECTED", "CANCELLED"]
@@ -171,19 +225,42 @@ export default function TransfersPage() {
             <p className="text-sm text-ink-muted">Inter-facility stock redistribution</p>
           </div>
           {canPropose && (
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open)
+            if (!open) setLinkedStockRequestId(null)
+          }}>
             <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4" /> Propose Transfer</Button>
+              <Button onClick={() => {
+                setLinkedStockRequestId(null)
+                setProposeError("")
+                setProposeForm({
+                  from_facility_code: "",
+                  to_facility_code: "",
+                  medicine_code: "",
+                  quantity: "",
+                  priority: "MEDIUM",
+                  reason: "",
+                })
+              }}><Plus className="h-4 w-4" /> Propose Transfer</Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle>Propose New Transfer</DialogTitle>
-                <DialogDescription>Create a transfer proposal from source to destination facility.</DialogDescription>
+                <DialogDescription>
+                  {linkedStockRequestId
+                    ? "Review the voice shortage request and choose the source and quantity for a proposed transfer."
+                    : "Create a transfer proposal from source to destination facility."}
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={handlePropose} className="space-y-4">
                 {proposeError && (
                   <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">
                     {proposeError}
+                  </div>
+                )}
+                {proposeMutation.isError && (
+                  <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-3.5 py-2.5 text-[13px] text-error">
+                    {proposeMutation.error instanceof Error ? proposeMutation.error.message : "Could not create transfer proposal"}
                   </div>
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -195,7 +272,7 @@ export default function TransfersPage() {
                     >
                       <SelectTrigger><SelectValue placeholder="Select source facility" /></SelectTrigger>
                       <SelectContent>
-                        {facilities?.filter(f => f.facility_type === "DW").map(f => (
+                        {facilities.filter(f => f.facility_type === "DW").map(f => (
                           <SelectItem key={f.facility_code} value={f.facility_code}>
                             {f.facility_code} - {f.name} (DW)
                           </SelectItem>
@@ -211,7 +288,7 @@ export default function TransfersPage() {
                     >
                       <SelectTrigger><SelectValue placeholder="Select destination facility" /></SelectTrigger>
                       <SelectContent>
-                        {facilities?.filter(f => ["PHC", "CHC"].includes(f.facility_type)).map(f => (
+                        {facilities.filter(f => ["PHC", "CHC"].includes(f.facility_type)).map(f => (
                           <SelectItem key={f.facility_code} value={f.facility_code}>
                             {f.facility_code} - {f.name} ({f.facility_type})
                           </SelectItem>
@@ -227,7 +304,7 @@ export default function TransfersPage() {
                     >
                       <SelectTrigger><SelectValue placeholder="Select medicine" /></SelectTrigger>
                       <SelectContent>
-                        {medicines?.map(m => <SelectItem key={m.medicine_code} value={m.medicine_code}>{m.medicine_code} - {m.name}</SelectItem>)}
+                        {medicines.map(m => <SelectItem key={m.medicine_code} value={m.medicine_code}>{m.medicine_code} - {m.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -295,10 +372,71 @@ export default function TransfersPage() {
           </CardContent>
         </Card>
 
+        {canApproveOrReject && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <CardTitle>Voice shortage requests</CardTitle>
+                <p className="mt-1 text-sm text-ink-muted">Review PHC requests before creating an operational transfer proposal.</p>
+              </div>
+              <Badge variant="secondary">{voiceRequests?.filter((request: any) => request.status === "PENDING").length ?? 0} pending</Badge>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {requestsError && (
+                <div role="alert" className="rounded-xl border border-error/25 bg-error/8 px-4 py-3 text-[13px] text-error">
+                  {requestsError instanceof Error ? requestsError.message : "Could not load voice requests"}
+                </div>
+              )}
+              {requestsLoading ? (
+                <div className="space-y-3" aria-label="Loading voice requests">
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-20 w-full" />
+                </div>
+              ) : voiceRequests && voiceRequests.length > 0 ? (
+                voiceRequests.map((request: any) => (
+                  <div key={request.id} className="flex flex-col gap-3 rounded-xl border border-hairline bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-ink-muted">{request.request_code}</span>
+                        <Badge variant={priorityColor(request.priority) as any}>{request.priority}</Badge>
+                        <Badge variant={request.status === "FULFILLED" ? "success" : request.status === "PROPOSED" ? "info" : "secondary"}>
+                          {request.status === "PROPOSED" && request.linked_transfer_status
+                            ? `TRANSFER ${request.linked_transfer_status.replace("_", " ")}`
+                            : request.status.replace("_", " ")}
+                        </Badge>
+                      </div>
+                      <p className="font-semibold">
+                        {request.facility_name} ({request.facility_code}) needs {request.quantity} {request.medicine_name}
+                      </p>
+                      <p className="text-sm text-ink-muted">Spoken report: “{request.transcript}”</p>
+                      <p className="text-xs text-ink-subtle">Received {new Date(request.created_at).toLocaleString()}</p>
+                    </div>
+                    {request.status === "PENDING" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="shrink-0"
+                        onClick={() => openProposalForRequest(request)}
+                        disabled={proposeMutation.isPending || facilities.length === 0}
+                      >
+                        Create transfer proposal
+                      </Button>
+                    ) : request.linked_transfer_id ? (
+                      <span className="shrink-0 text-sm text-ink-muted">Transfer #{request.linked_transfer_id}</span>
+                    ) : null}
+                  </div>
+                ))
+              ) : (
+                <EmptyState title="No voice requests yet" description="Confirmed shortage requests from PHC staff will appear here." />
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Transfers Table */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Transfer Proposals</CardTitle>
+            <CardTitle>Transfer records</CardTitle>
             <Badge variant="secondary">{transfers?.total || 0} total</Badge>
           </CardHeader>
           <CardContent>
@@ -609,10 +747,10 @@ export default function TransfersPage() {
             </CardHeader>
             <CardContent>
               <p className="mb-4 text-[14px] text-ink-muted">
-                Run the OR-Tools MIP optimizer to generate transfer proposals for a district based on
-                current stock, demand forecasts, distance constraints, and fairness rules.
+                Calculate recommendations from current stock, demand forecasts, distance constraints, and fairness rules.
+                Recommendations stay here until an officer reviews one and creates a transfer proposal.
               </p>
-              <OptimizerForm />
+              <OptimizerForm onCreateProposal={openProposalForRecommendation} />
             </CardContent>
           </Card>
         )}
@@ -621,7 +759,7 @@ export default function TransfersPage() {
   )
 }
 
-function OptimizerForm() {
+function OptimizerForm({ onCreateProposal }: { onCreateProposal: (recommendation: any) => void }) {
   const [district, setDistrict] = React.useState("")
   const [running, setRunning] = React.useState(false)
   const [results, setResults] = React.useState<any[]>([])
@@ -679,7 +817,7 @@ function OptimizerForm() {
 
       {results.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold">Optimizer Proposals ({results.length})</h4>
+          <h4 className="text-sm font-semibold">Recommendations ({results.length})</h4>
           <div className="overflow-auto">
             <Table>
               <TableHeader>
@@ -690,6 +828,7 @@ function OptimizerForm() {
                   <TableHead className="text-right">Qty</TableHead>
                   <TableHead>Priority</TableHead>
                   <TableHead>Reason</TableHead>
+                  <TableHead>Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -701,6 +840,11 @@ function OptimizerForm() {
                     <TableCell className="text-right font-mono tabular-nums">{p.quantity}</TableCell>
                     <TableCell><Badge variant={priorityColor(p.priority) as any}>{p.priority}</Badge></TableCell>
                     <TableCell className="text-xs text-ink-muted">{p.reason}</TableCell>
+                    <TableCell>
+                      <Button type="button" variant="outline" size="sm" onClick={() => onCreateProposal(p)}>
+                        Create proposal
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

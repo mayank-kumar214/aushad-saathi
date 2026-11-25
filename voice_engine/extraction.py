@@ -119,7 +119,7 @@ def _rule_extract(
 
     # Known medicine code patterns from the seed
     med_patterns = {
-        "PARA_500": r"\b(paracetamol|para)\b",
+        "PARA_500": r"\b(paracetamol|peracetamol|paracetemol|para)\b",
         "AMOX_500": r"\b(amoxicillin|amoxi)\b",
         "AZT_250": r"\b(azithromycin|azithro)\b",
         "ORS_LOW": r"\b(ors|oral rehydration)\b",
@@ -163,12 +163,12 @@ def _rule_extract(
             action = "dispensed"
             if re.search(r"\breceived|got|arrived|delivered|stock\s+in\b", t):
                 action = "received"
-            elif re.search(r"\bshort|out\s*of\s*stock|stock\s*out|need\b", t):
+            elif re.search(r"\bshort|out\s*of\s*stock|stock\s*out|need(?:ed)?\b|requir(?:e|ed)\b|want(?:s|ed)?\b|request(?:s|ed)?\b|please\s+send", t):
                 action = "shortage"
             items.append({"medicine": med_code, "qty": qty, "action": action})
 
     urgency = "MEDIUM"
-    if any(kw in t for kw in ["critical", "urgent", "emergency", "stock out", "out of stock"]):
+    if any(kw in t for kw in ["critical", "urgent", "emergency", "stock out", "out of stock", "shortage", "need", "want", "request"]):
         urgency = "HIGH"
     if any(kw in t for kw in ["crisis", "zero", "nothing left", "critical shortage"]):
         urgency = "CRITICAL"

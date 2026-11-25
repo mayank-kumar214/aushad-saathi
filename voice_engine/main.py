@@ -121,10 +121,17 @@ async def api_process(req: ProcessRequest):
         tmp.write(audio_bytes)
         tmp_path = tmp.name
     try:
-        transcript, detected_lang = transcribe_audio(tmp_path, req.language_hint)
+        try:
+            transcript, detected_lang = transcribe_audio(tmp_path, req.language_hint)
+        except Exception as exc:
+            logger.exception("Voice report transcription failed")
+            raise HTTPException(502, f"Speech-to-text failed: {exc}") from exc
     finally:
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
+
+    if not transcript:
+        raise HTTPException(422, "No speech was recognized. Record a longer, clearer update and try again.")
 
     # Extraction (Gemini or rule fallback)
     extracted = extract_stock_report(transcript, req.facility_code, req.language_hint or detected_lang)

@@ -189,6 +189,9 @@ async function dispatch(req: NextRequest, slug: string[]) {
     // ── Alerts ──────────────────────────────────────────────────────
     if (method === "GET" && route === "alerts") {
       const visibleIds = new Set(store.getVisibleFacilities(user).map((f) => f.id))
+      // Reconcile alerts from the current ledger before listing them so the
+      // Alerts page cannot drift from the balances shown in Inventory.
+      store.runStockAlertPass(visibleIds)
       const status = sp.get("status")?.trim().toUpperCase()
       const severity = sp.get("severity")?.trim().toUpperCase()
       const type = sp.get("type")?.trim().toUpperCase()
@@ -256,6 +259,7 @@ async function dispatch(req: NextRequest, slug: string[]) {
         priority: body.priority,
         reason: body.reason ? String(body.reason) : undefined,
         optimization_source: body.optimization_source ? String(body.optimization_source) : undefined,
+        stock_request_id: body.stock_request_id ? Number(body.stock_request_id) : undefined,
       })
       return ok(created)
     }
@@ -447,26 +451,75 @@ async function dispatch(req: NextRequest, slug: string[]) {
       return ok({ extracted })
     }
 
+    if (method === "GET" && route === "voice/requests") {
+      const rows = store.listVoiceStockRequests(user)
+      return okList(rows, rows.length)
+    }
+
+    if (method === "POST" && route === "voice/requests") {
+      const body = await readJsonBody(req)
+      const requests = store.createVoiceStockRequests(user, {
+        facility_code: body.facility_code ? String(body.facility_code) : null,
+        transcript: String(body.transcript || ""),
+        urgency: body.urgency ? String(body.urgency) : undefined,
+        items: Array.isArray(body.items) ? body.items : [],
+      })
+      return ok({ requests, count: requests.length })
+    }
+
     if (method === "POST" && route === "voice/submit") {
       const body = await readJsonBody(req)
-      const sampleTranscript =
-        "PHC Kheda mein Paracetamol 120 tablets dispense kiye aur ORS 50 sachet bache hain"
-      const extracted = store.extractVoiceText(
-        sampleTranscript,
-        body.facility_code ? String(body.facility_code) : "MH-13-PHC-036",
-        body.language_hint ? String(body.language_hint) : "hi"
-      )
+      const audioBase64 = String(body.audio_base64 || "")
+      if (!audioBase64) throw new ApiError(400, "Audio recording is required.")
+
+      const voiceEngineUrl = (
+        process.env.VOICE_ENGINE_URL ||
+        process.env.NEXT_PUBLIC_VOICE_ENGINE_URL ||
+        "http://localhost:8002"
+      ).replace(/\/+$/, "")
+
+      let voiceResponse: Response
+      try {
+        voiceResponse = await fetch(`${voiceEngineUrl}/v1/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audio_base64: audioBase64,
+            facility_code: body.facility_code ? String(body.facility_code) : null,
+            language_hint: body.language_hint ? String(body.language_hint) : null,
+            synthesize_speech: false,
+          }),
+          signal: AbortSignal.timeout(120_000),
+        })
+      } catch {
+        throw new ApiError(
+          503,
+          `Voice engine is unavailable at ${voiceEngineUrl}. Start the voice service on port 8002 and try again.`
+        )
+      }
+
+      const voiceResult = await voiceResponse.json().catch(() => ({}))
+      if (!voiceResponse.ok) {
+        throw new ApiError(502, voiceResult.detail || "Voice engine could not process the recording.")
+      }
+
+      const transcript = String(voiceResult.transcript || "").trim()
+      if (!transcript) {
+        throw new ApiError(422, "No speech was recognized. Try recording again in a quieter place.")
+      }
+
+      const extracted = voiceResult.extracted || null
       return ok({
         id: Date.now(),
         submission_code: `VS-${Math.floor(Date.now() / 1000)}`,
         stt_status: "COMPLETED",
         extraction_status: "COMPLETED",
-        stt_transcript: sampleTranscript,
-        transcript: sampleTranscript,
+        stt_transcript: transcript,
+        transcript,
         extraction_json: extracted,
         extracted,
-        urgency: extracted.urgency,
-        fallback_used: true,
+        urgency: extracted?.urgency || "MEDIUM",
+        fallback_used: false,
         tts_audio: null,
         created_at: new Date().toISOString(),
       })
