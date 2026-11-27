@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────
+# Render Blueprint — Aushad Saathi
+# Deploys 3 Python web services (backend, ai-engine, voice-engine)
+# on Render free tier.  The Next.js frontend lives on Vercel.
+#
+# Usage:
+#   1. Push this file to GitHub
+#   2. Go to https://dashboard.render.com → New → Blueprint
+#   3. Connect your repo → Render reads this file automatically
+#   4. Fill in the env vars when prompted
+# ─────────────────────────────────────────────────────────
+
+services:
+  # ── Backend API (FastAPI :8000) ──────────────────────────
+  - type: web
+    name: aushad-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # you'll paste your Supabase URL
+      - key: REDIS_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: AI_ENGINE_URL
+        value: https://aushad-ai-engine.onrender.com
+      - key: VOICE_ENGINE_URL
+        value: https://aushad-voice-engine.onrender.com
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+
+  # ── AI Engine (FastAPI :8001) ────────────────────────────
+  - type: web
+    name: aushad-ai-engine
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn ai_engine.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+
+  # ── Voice Engine (FastAPI :8002) ─────────────────────────
+  - type: web
+    name: aushad-voice-engine
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn voice_engine.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.0"
