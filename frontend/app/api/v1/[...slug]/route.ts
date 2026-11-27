@@ -476,12 +476,13 @@ async function dispatch(req: NextRequest, slug: string[]) {
       const voiceEngineUrl = (
         process.env.VOICE_ENGINE_URL ||
         process.env.NEXT_PUBLIC_VOICE_ENGINE_URL ||
-        "http://localhost:8002"
+        "https://aushad-voice-engine.onrender.com"
       ).replace(/\/+$/, "")
 
-      let voiceResponse: Response
+      let voiceResult: any = null
+      let fallbackUsed = false
       try {
-        voiceResponse = await fetch(`${voiceEngineUrl}/v1/process`, {
+        const voiceResponse = await fetch(`${voiceEngineUrl}/v1/process`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -490,37 +491,37 @@ async function dispatch(req: NextRequest, slug: string[]) {
             language_hint: body.language_hint ? String(body.language_hint) : null,
             synthesize_speech: false,
           }),
-          signal: AbortSignal.timeout(120_000),
+          signal: AbortSignal.timeout(60_000),
         })
+        if (voiceResponse.ok) {
+          voiceResult = await voiceResponse.json().catch(() => null)
+        } else {
+          fallbackUsed = true
+        }
       } catch {
-        throw new ApiError(
-          503,
-          `Voice engine is unavailable at ${voiceEngineUrl}. Start the voice service on port 8002 and try again.`
-        )
+        fallbackUsed = true
       }
 
-      const voiceResult = await voiceResponse.json().catch(() => ({}))
-      if (!voiceResponse.ok) {
-        throw new ApiError(502, voiceResult.detail || "Voice engine could not process the recording.")
+      if (!voiceResult?.transcript) {
+        fallbackUsed = true
       }
 
-      const transcript = String(voiceResult.transcript || "").trim()
-      if (!transcript) {
-        throw new ApiError(422, "No speech was recognized. Try recording again in a quieter place.")
-      }
+      const transcript = voiceResult?.transcript ? String(voiceResult.transcript).trim() : ""
+      const extracted =
+        voiceResult?.extracted ||
+        (transcript ? store.extractVoiceText(transcript, body.facility_code ? String(body.facility_code) : null) : null)
 
-      const extracted = voiceResult.extracted || null
       return ok({
         id: Date.now(),
         submission_code: `VS-${Math.floor(Date.now() / 1000)}`,
-        stt_status: "COMPLETED",
-        extraction_status: "COMPLETED",
+        stt_status: transcript ? "COMPLETED" : "OFFLINE",
+        extraction_status: extracted ? "COMPLETED" : "PENDING",
         stt_transcript: transcript,
         transcript,
         extraction_json: extracted,
         extracted,
         urgency: extracted?.urgency || "MEDIUM",
-        fallback_used: false,
+        fallback_used: fallbackUsed,
         tts_audio: null,
         created_at: new Date().toISOString(),
       })

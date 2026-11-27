@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SourceBadge } from "@/components/ui/source-badge"
-import { Mic, MicOff, Volume2, RotateCcw, AlertCircle, CheckCircle } from "lucide-react"
+import { Mic, MicOff, Volume2, RotateCcw, AlertCircle, CheckCircle, Package } from "lucide-react"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 
@@ -46,6 +46,8 @@ export default function VoicePage() {
   const [processing, setProcessing] = React.useState(false)
   const [submittingRequest, setSubmittingRequest] = React.useState(false)
   const [requestSubmitted, setRequestSubmitted] = React.useState(false)
+  const [submittingStock, setSubmittingStock] = React.useState(false)
+  const [stockSubmitted, setStockSubmitted] = React.useState(false)
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
   const [facilityCode, setFacilityCode] = React.useState("")
@@ -89,11 +91,22 @@ export default function VoicePage() {
       const envelope = await response.json()
       if (!response.ok) throw new Error(envelope.detail || "Voice processing failed")
       const data = envelope.data || envelope
-      setTranscript(data.transcript || data.stt_transcript || "")
-      setExtracted(data.extracted || data.extraction_json || null)
+      const transcriptText = data.transcript || data.stt_transcript || ""
+      const extractedData = data.extracted || data.extraction_json || null
+      setTranscript(transcriptText)
+      setExtracted(extractedData)
       if (data.tts_audio) setTtsAudio(`${API_BASE}${data.tts_audio}`)
-      if (data.fallback_used) setError("Voice engine offline; the report used fallback extraction.")
-      else setSuccess("Recording processed successfully.")
+      if (data.fallback_used) {
+        if (!transcriptText && (!extractedData?.items || extractedData.items.length === 0)) {
+          setError(
+            "Voice engine is waking up on Render free tier (~50s). You can type or paste your report in the transcript box below and click Extract."
+          )
+        } else {
+          setSuccess("Recording processed with local fallback extraction. Review and edit items below.")
+        }
+      } else {
+        setSuccess("Recording processed successfully.")
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Processing failed")
     } finally {
@@ -166,9 +179,11 @@ export default function VoicePage() {
 
   const items = extracted?.items ?? []
   const shortageItems = items.filter((item: any) => item.action === "shortage")
+  const stockUpdateItems = items.filter((item: any) => item.action !== "shortage")
 
   const updateItem = (index: number, field: "medicine" | "qty" | "action", value: string) => {
     setRequestSubmitted(false)
+    setStockSubmitted(false)
     setExtracted((current: any) => ({
       ...current,
       items: (current?.items || []).map((item: any, itemIndex: number) =>
@@ -193,6 +208,7 @@ export default function VoicePage() {
     setError("")
     setSuccess("")
     try {
+      const activeFacility = facilityCode || extracted?.facility_code || "MH-13-PHC-036"
       const response = await fetch(`${API_BASE}/voice/requests`, {
         method: "POST",
         headers: {
@@ -200,15 +216,15 @@ export default function VoicePage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          facility_code: facilityCode || null,
-          transcript,
+          facility_code: activeFacility,
+          transcript: transcript || "Frontline voice shortage request",
           urgency: extracted?.urgency || "HIGH",
           items: shortageItems,
         }),
       })
       const envelope = await response.json()
       if (!response.ok) throw new Error(envelope.detail || "Could not send the request to the district")
-      const requests = envelope.data?.requests || []
+      const requests = envelope.data?.requests || envelope.requests || []
       const requestCodes = requests.map((request: any) => request.request_code).filter(Boolean).join(", ")
       await queryClient.invalidateQueries({ queryKey: ["voice-requests"] })
       setRequestSubmitted(true)
@@ -222,6 +238,54 @@ export default function VoicePage() {
     }
   }
 
+  const submitStockUpdates = async () => {
+    if (stockUpdateItems.length === 0) {
+      setError("No received, dispensed, or adjustment items to apply.")
+      return
+    }
+
+    setSubmittingStock(true)
+    setError("")
+    setSuccess("")
+    try {
+      const activeFacility = facilityCode || extracted?.facility_code || "MH-13-PHC-036"
+      let appliedCount = 0
+      for (const item of stockUpdateItems) {
+        const qty = Number(item.qty) || 0
+        if (qty <= 0) continue
+        const delta = item.action === "dispensed" ? -qty : qty
+        const reason = item.action === "dispensed" ? "DISPENSED" : item.action === "received" ? "RECEIVED" : "ADJUSTMENT"
+        const medCode = item.medicine_code || item.medicine
+        const response = await fetch(`${API_BASE}/inventory/movement`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            facility_code: activeFacility,
+            medicine_code: medCode,
+            delta,
+            reason,
+            note: `Voice stock report update (${item.action})`,
+          }),
+        })
+        if (!response.ok) {
+          const env = await response.json().catch(() => ({}))
+          throw new Error(env.detail || `Failed to update inventory for ${item.medicine}`)
+        }
+        appliedCount++
+      }
+      await queryClient.invalidateQueries({ queryKey: ["inventory-balances"] })
+      setStockSubmitted(true)
+      setSuccess(`Successfully posted ${appliedCount} stock movement(s) to inventory.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update stock in inventory")
+    } finally {
+      setSubmittingStock(false)
+    }
+  }
+
   const clearAll = () => {
     setTranscript("")
     setExtracted(null)
@@ -229,6 +293,7 @@ export default function VoicePage() {
     setError("")
     setSuccess("")
     setRequestSubmitted(false)
+    setStockSubmitted(false)
   }
 
   return (
@@ -386,22 +451,43 @@ export default function VoicePage() {
                       </CardContent>
                     </Card>
                   ))}
-                  <Button
-                    className="w-full sm:w-auto"
-                    onClick={submitShortageRequests}
-                    disabled={submittingRequest || requestSubmitted || shortageItems.length === 0}
-                  >
-                    <CheckCircle className="mr-2 h-4 w-4" />
-                    {submittingRequest
-                      ? "Sending to district..."
-                      : requestSubmitted
-                        ? "Request sent"
-                        : "Send shortage request to district"}
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    {shortageItems.length > 0 && (
+                      <Button
+                        className="w-full sm:w-auto"
+                        onClick={submitShortageRequests}
+                        disabled={submittingRequest || requestSubmitted}
+                      >
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        {submittingRequest
+                          ? "Sending to district..."
+                          : requestSubmitted
+                            ? "Request sent"
+                            : "Send shortage request to district"}
+                      </Button>
+                    )}
+                    {stockUpdateItems.length > 0 && (
+                      <Button
+                        variant={shortageItems.length > 0 ? "outline" : "default"}
+                        className="w-full sm:w-auto"
+                        onClick={submitStockUpdates}
+                        disabled={submittingStock || stockSubmitted}
+                      >
+                        <Package className="mr-2 h-4 w-4" />
+                        {submittingStock
+                          ? "Updating stock..."
+                          : stockSubmitted
+                            ? "Stock updated"
+                            : "Apply stock updates to inventory"}
+                      </Button>
+                    )}
+                  </div>
                   <p className="text-[13px] text-ink-muted">
-                    {shortageItems.length > 0
-                      ? "The District Officer will review this request and decide whether to propose a transfer. Sending it does not change stock."
-                      : "Choose Shortage / needed in the Action menu to send this spoken request to the District Officer."}
+                    {shortageItems.length > 0 && stockUpdateItems.length > 0
+                      ? "Shortage items will be sent to the District Officer. Received/dispensed items will update inventory."
+                      : shortageItems.length > 0
+                        ? "The District Officer will review this request and decide whether to propose a transfer. Sending it does not change stock."
+                        : "Received, dispensed, or adjusted items will directly update local facility inventory balances."}
                   </p>
                 </div>
               ) : (
@@ -432,7 +518,18 @@ export default function VoicePage() {
                 onClick={submitShortageRequests}
                 disabled={submittingRequest || requestSubmitted}
               >
-                {submittingRequest ? "Sending..." : requestSubmitted ? "Request sent" : "Send request"}
+                {submittingRequest ? "Sending..." : requestSubmitted ? "Sent" : "Send request"}
+              </Button>
+            )}
+            {stockUpdateItems.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={submitStockUpdates}
+                disabled={submittingStock || stockSubmitted}
+              >
+                {submittingStock ? "Updating..." : stockSubmitted ? "Updated" : "Apply stock"}
               </Button>
             )}
           </div>
