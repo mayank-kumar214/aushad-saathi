@@ -88,9 +88,9 @@ test("National Policymaker has strategic read-only visibility without frontline 
   const caps = getRoleCapabilities("national_policymaker")
 
   assert.equal(navHrefs.includes("/dashboard"), true)
-  assert.equal(navHrefs.includes("/model"), true)
+  assert.equal(navHrefs.includes("/model"), false)
   assert.equal(navHrefs.includes("/map"), true)
-  assert.equal(navHrefs.includes("/federated"), true)
+  assert.equal(navHrefs.includes("/federated"), false)
   assert.equal(navHrefs.includes("/forecasts"), true)
   assert.equal(navHrefs.includes("/inventory"), false)
   assert.equal(navHrefs.includes("/operational"), false)
@@ -101,6 +101,7 @@ test("National Policymaker has strategic read-only visibility without frontline 
   assert.equal(caps.canMutateAlerts, false)
   assert.equal(caps.canApproveTransfer, false)
   assert.equal(caps.canProposeTransfer, false)
+  assert.equal(caps.canViewFederated, true)
   assert.equal(caps.canViewModel, true)
 })
 

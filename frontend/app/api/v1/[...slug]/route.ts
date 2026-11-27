@@ -192,6 +192,7 @@ async function dispatch(req: NextRequest, slug: string[]) {
       // Reconcile alerts from the current ledger before listing them so the
       // Alerts page cannot drift from the balances shown in Inventory.
       store.runStockAlertPass(visibleIds)
+      const visibleAlerts = store.getVisibleAlerts(user)
       const status = sp.get("status")?.trim().toUpperCase()
       const severity = sp.get("severity")?.trim().toUpperCase()
       const type = sp.get("type")?.trim().toUpperCase()
@@ -199,7 +200,7 @@ async function dispatch(req: NextRequest, slug: string[]) {
       const page = Math.max(1, Number(sp.get("page") || 1))
       const limit = Math.max(1, Math.min(200, Number(sp.get("limit") || 50)))
 
-      let rows = store.alerts.filter((a) => !a.facility_id || visibleIds.has(a.facility_id))
+      let rows = [...visibleAlerts]
       if (status) rows = rows.filter((a) => a.status === status)
       if (severity) rows = rows.filter((a) => a.severity === severity)
       if (type) rows = rows.filter((a) => a.alert_type === type)
@@ -446,7 +447,7 @@ async function dispatch(req: NextRequest, slug: string[]) {
       const extracted = store.extractVoiceText(
         transcript,
         body.facility_code ? String(body.facility_code) : null,
-        body.language_hint ? String(body.language_hint) : "hi"
+        body.language_hint ? String(body.language_hint) : null
       )
       return ok({ extracted })
     }

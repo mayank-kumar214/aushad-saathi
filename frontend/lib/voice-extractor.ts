@@ -111,6 +111,68 @@ const SHORTAGE_REGEX = /shortage|short|out of stock|stock\s*out|\bneed(?:ed)?\b|
 const CRITICAL_REGEX = /out of stock|stockout|empty|urgent|emergency|critical|खत्म|तुरंत|अर्जेंट|शून्य/i
 const HIGH_REGEX = /low|running out|shortage|\bneed(?:ed)?\b|\brequir(?:e|ed)\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
 
+const FUZZY_MEDICINE_TERMS: Record<string, string[]> = {
+  PARA_500: ["paracetamol"],
+  AMOX_500: ["amoxicillin"],
+  AMLO_5: ["amlodipine"],
+  METFORMIN_500: ["metformin"],
+  ALBEN_400: ["albendazole"],
+  ARTE_LC: ["artemether", "lumefantrine"],
+  CETI_10: ["cetirizine"],
+  TAB_IBU_400: ["ibuprofen"],
+  DOXY_100: ["doxycycline"],
+  AZT_250: ["azithromycin"],
+  SALB_100: ["salbutamol"],
+}
+
+function normalizeMedicineText(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\bo\s*[.\s]\s*r\s*[.\s]\s*s\.?/gi, " ors ")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0900-\u097f]+/g, " ")
+    .trim()
+}
+
+function editDistance(left: string, right: string): number {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index)
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    let diagonal = previous[0]
+    previous[0] = leftIndex
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      const above = previous[rightIndex]
+      previous[rightIndex] = Math.min(
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] + 1,
+        diagonal + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1)
+      )
+      diagonal = above
+    }
+  }
+  return previous[right.length]
+}
+
+function isMedicineMention(segment: string, med: MedicinePattern): boolean {
+  const normalized = normalizeMedicineText(segment)
+  if (med.patterns.some((pattern) => pattern.test(segment) || pattern.test(normalized))) return true
+
+  const terms = FUZZY_MEDICINE_TERMS[med.code] ?? []
+  const words = normalized.split(/\s+/).filter(Boolean)
+  return terms.some((term) => {
+    // Fuzzy matching is limited to distinctive, longer names. Short fragments
+    // such as "amox" or "para" are handled only by explicit aliases above.
+    const maxDistance = term.length >= 12 ? 2 : term.length >= 8 ? 1 : 0
+    return words.some(
+      (word) => word.length >= term.length - maxDistance && editDistance(word, term) <= maxDistance
+    )
+  })
+}
+
+export function resolveMedicineCode(medicineName: string): string | undefined {
+  return MEDICINE_PATTERNS.find((med) => isMedicineMention(medicineName, med))?.code
+}
+
 function parseAction(segment: string): "received" | "dispensed" | "adjustment" | "shortage" {
   if (RECEIVED_REGEX.test(segment)) return "received"
   if (ADJUSTMENT_REGEX.test(segment)) return "adjustment"
@@ -133,7 +195,8 @@ export function extractStockReport(
   languageHint: string | null = null
 ): VoiceExtractionResult {
   const clean = transcript.trim()
-  const segments = clean
+  const normalizedTranscript = clean.replace(/\bo\s*[.\s]\s*r\s*[.\s]\s*s\.?/gi, " ORS ")
+  const segments = normalizedTranscript
     .split(/[,;\n.।]+|\band\b|\bऔर\b|\bआणि\b/i)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -143,7 +206,7 @@ export function extractStockReport(
 
   for (const segment of segments) {
     for (const med of MEDICINE_PATTERNS) {
-      if (med.patterns.some((pattern) => pattern.test(segment))) {
+      if (isMedicineMention(segment, med)) {
         if (seenCodes.has(med.code)) continue
         const qty = parseQuantity(segment)
         const action = parseAction(segment)
@@ -159,11 +222,11 @@ export function extractStockReport(
   }
 
   // If no segment matched individually, check the whole transcript once
-  if (items.length === 0 && clean.length > 0) {
-    const qty = parseQuantity(clean)
-    const action = parseAction(clean)
+  if (items.length === 0 && normalizedTranscript.length > 0) {
+    const qty = parseQuantity(normalizedTranscript)
+    const action = parseAction(normalizedTranscript)
     for (const med of MEDICINE_PATTERNS) {
-      if (med.patterns.some((pattern) => pattern.test(clean))) {
+      if (isMedicineMention(normalizedTranscript, med)) {
         items.push({
           medicine_code: med.code,
           medicine: med.label,

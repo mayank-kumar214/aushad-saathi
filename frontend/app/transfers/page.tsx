@@ -61,6 +61,7 @@ const priorityColor = (p: string) => ({
 export default function TransfersPage() {
   const queryClient = useQueryClient()
   const [currentRole, setCurrentRole] = React.useState("")
+  const [currentUserId, setCurrentUserId] = React.useState<number | null>(null)
   const [statusFilter, setStatusFilter] = React.useState("")
   const [page, setPage] = React.useState(1)
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -83,7 +84,11 @@ export default function TransfersPage() {
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem("user")
-      if (raw) setCurrentRole(JSON.parse(raw)?.role_slug || "")
+      if (raw) {
+        const user = JSON.parse(raw)
+        setCurrentRole(user?.role_slug || "")
+        setCurrentUserId(Number.isInteger(user?.id) ? user.id : null)
+      }
     } catch {}
   }, [])
 
@@ -100,10 +105,13 @@ export default function TransfersPage() {
   })
 
   const { data: voiceRequests, isLoading: requestsLoading, error: requestsError } = useQuery<unknown, Error, any[]>({
-    queryKey: ["voice-requests"],
+    queryKey: ["voice-requests", currentUserId],
     queryFn: async () => asArrayData(await fetchJson<unknown>("/voice/requests")),
     select: asArrayData,
-    enabled: canApproveOrReject,
+    enabled: canApproveOrReject && currentUserId !== null,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
   })
 
   const { data: facilities = [] } = useQuery<unknown, Error, any[]>({

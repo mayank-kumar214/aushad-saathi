@@ -4,11 +4,13 @@ import * as React from "react"
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, ArrowRight, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { BrandMark } from "@/components/brand-mark"
 import {
   ROLE_METADATA,
   type RoleSlug,
@@ -72,6 +74,7 @@ const DEMO_USERS: DemoAccount[] = [
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const queryClient = useQueryClient()
   const redirect = searchParams.get("redirect")
   const highlightedRole = searchParams.get("role")
   const [username, setUsername] = useState("")
@@ -97,6 +100,9 @@ function LoginForm() {
       }
 
       const data = await res.json()
+      // Clear cached API data when switching accounts. Multiple PHC users share
+      // the same role slug, but their facility-scoped dashboard data differs.
+      queryClient.clear()
       localStorage.setItem("access_token", data.access_token)
       localStorage.setItem("user", JSON.stringify(data.user))
 
@@ -136,9 +142,7 @@ function LoginForm() {
 
         <div className="relative z-10 p-10">
           <Link href="/" className="inline-flex items-center gap-2.5 text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 backdrop-blur-md text-[13px] font-semibold text-white">
-              AS
-            </span>
+            <BrandMark className="h-8 w-8 shrink-0" />
             <span className="font-display text-[16px] font-semibold tracking-[-0.02em]">
               Aushad Saathi
             </span>
@@ -189,9 +193,7 @@ function LoginForm() {
         <div className="mx-auto my-4 w-full max-w-[520px]">
           <div className="mb-6">
             <div className="mb-4 flex items-center gap-2.5 lg:hidden">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-[12px] font-semibold text-primary-foreground">
-                AS
-              </span>
+              <BrandMark />
               <span className="font-display text-[15px] font-semibold text-ink">Aushad Saathi</span>
             </div>
             <h1 className="font-display text-[28px] font-semibold tracking-[-0.03em] text-ink">

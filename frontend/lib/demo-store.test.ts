@@ -15,6 +15,20 @@ test("demo store seeds real CSV medicines, districts, facilities, and demo users
   assert.equal(auth.user.district_name, "Nagpur")
 })
 
+test("PHC alert queues contain only alerts for their own facility", () => {
+  const store = new DemoStore()
+  const kheda = store.users.find((u) => u.username === "pharmacist.kheda")!
+  const malhar = store.users.find((u) => u.username === "pharmacist.malhar")!
+
+  const khedaAlerts = store.getVisibleAlerts(kheda)
+  const malharAlerts = store.getVisibleAlerts(malhar)
+
+  assert.ok(khedaAlerts.length > 0, "Kheda should have its seeded stock alerts")
+  assert.ok(malharAlerts.length > 0, "Malhar should have its seeded stock alerts")
+  assert.ok(khedaAlerts.every((alert) => alert.facility_code === "MH-13-PHC-036"))
+  assert.ok(malharAlerts.every((alert) => alert.facility_code === "MH-13-PHC-040"))
+})
+
 test("append-only stock ledger updates balances and auto-resolves stock-out alerts", () => {
   const store = new DemoStore()
   const officer = store.users.find((u) => u.username === "officer.nagpur")!
@@ -78,4 +92,35 @@ test("voice extractor parses Hindi and English medicine quantities and actions",
   assert.equal(res.items[0].medicine, "Paracetamol 500mg")
   assert.equal(res.items[0].qty, 200)
   assert.equal(res.items[0].action, "received")
+})
+
+test("voice extraction tolerates common ASR spelling errors and punctuated ORS", () => {
+  const paracetamol = extractStockReport("500 tablets of paracetmol in PHC Kheda needed")
+  assert.equal(paracetamol.items[0]?.medicine_code, "PARA_500")
+  assert.equal(paracetamol.items[0]?.qty, 500)
+  assert.equal(paracetamol.items[0]?.action, "shortage")
+
+  const ors = extractStockReport("7 O.R.S. sachets needed")
+  assert.equal(ors.items[0]?.medicine_code, "ORS_LOW")
+  assert.equal(ors.items[0]?.qty, 7)
+  assert.equal(ors.items[0]?.action, "shortage")
+})
+
+test("voice request accepts a manually corrected medicine name with a small typo", () => {
+  const store = new DemoStore()
+  const asha = store.users.find((u) => u.username === "asha.nagpur")!
+  const requests = store.createVoiceStockRequests(asha, {
+    facility_code: "MH-13-PHC-036",
+    transcript: "500 tablets of paracetamol needed",
+    items: [{ medicine: "Paracetmol 500mg", qty: 500, action: "shortage" }],
+  })
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].medicine_code, "PARA_500")
+  assert.equal(requests[0].quantity, 500)
+
+  const districtOfficer = store.users.find((u) => u.username === "officer.nagpur")!
+  const districtInbox = store.listVoiceStockRequests(districtOfficer)
+  assert.equal(districtInbox.length, 1)
+  assert.equal(districtInbox[0].request_code, requests[0].request_code)
+  assert.equal(districtInbox[0].facility_code, "MH-13-PHC-036")
 })

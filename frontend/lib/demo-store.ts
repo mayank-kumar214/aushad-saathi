@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import { extractStockReport, type VoiceExtractionResult } from "./voice-extractor"
+import { extractStockReport, resolveMedicineCode, type VoiceExtractionResult } from "./voice-extractor"
 
 export type RoleSlug =
   | "pharmacist"
@@ -1448,6 +1448,16 @@ export class DemoStore {
     return this.facilities
   }
 
+  getVisibleAlerts(user: UserRecord): AlertRecord[] {
+    const visibleFacilityIds = new Set(this.getVisibleFacilities(user).map((facility) => facility.id))
+    const facilityScoped = user.access_scope === "phc" || user.access_scope === "asha"
+
+    return this.alerts.filter((alert) => {
+      if (alert.facility_id == null) return !facilityScoped
+      return visibleFacilityIds.has(alert.facility_id)
+    })
+  }
+
   // ── Domain Operations ─────────────────────────────────────────────
 
   getDashboardOverview(user: UserRecord) {
@@ -1466,9 +1476,7 @@ export class DemoStore {
       else if (med && balance <= med.reorder_threshold) lowCount += 1
     }
 
-    const openAlerts = this.alerts.filter(
-      (a) => a.status === "OPEN" && (!a.facility_id || facIds.has(a.facility_id))
-    ).length
+    const openAlerts = this.getVisibleAlerts(user).filter((alert) => alert.status === "OPEN").length
     const monthlyFootfall = this.footfall
       .filter((f) => facIds.has(f.facility_id))
       .reduce((sum, r) => sum + r.opd_count + r.ipd_count, 0)
@@ -1666,7 +1674,7 @@ export class DemoStore {
         this.medicines.find((candidate) => {
           const normalizedName = candidate.name.toLowerCase().replace(/[^a-z0-9]/g, "")
           return normalizedName === normalizedIdentifier || normalizedName.startsWith(normalizedIdentifier)
-        })
+        }) ?? this.medicines.find((candidate) => candidate.medicine_code === resolveMedicineCode(medicineIdentifier))
       if (!medicine) throw new ApiError(400, `could not match medicine '${medicineIdentifier}' to the formulary`)
 
       const quantity = Number(item.qty)

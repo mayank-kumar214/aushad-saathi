@@ -17,7 +17,10 @@ import { Building2, Search } from "lucide-react"
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 async function fetchJson<T>(url: string): Promise<T> {
   const token = localStorage.getItem("access_token")
-  const response = await fetch(`${API_BASE}${url}`, { headers: { Authorization: `Bearer ${token}` } })
+  const response = await fetch(`${API_BASE}${url}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  })
   if (!response.ok) throw new Error(`Request failed: ${response.status}`)
   return response.json()
 }
@@ -26,8 +29,21 @@ export default function FacilitiesPage() {
   const [search, setSearch] = React.useState("")
   const [typeFilter, setTypeFilter] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("")
+  const [accountScope, setAccountScope] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    try {
+      const rawUser = localStorage.getItem("user")
+      const user = rawUser ? JSON.parse(rawUser) : null
+      setAccountScope(String(user?.id ?? user?.username ?? "anonymous"))
+    } catch {
+      setAccountScope("anonymous")
+    }
+  }, [])
+
   const facilitiesQuery = useQuery({
-    queryKey: ["facilities"],
+    queryKey: ["facilities", accountScope],
+    enabled: accountScope !== null,
     queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((result) => result ?? { data: [] }),
   })
   const facilities = facilitiesQuery.data?.data ?? []

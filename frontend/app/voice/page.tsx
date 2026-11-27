@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { AppShell } from "@/components/layout/app-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -38,6 +38,7 @@ function asArrayData(value: unknown): any[] {
 }
 
 export default function VoicePage() {
+  const queryClient = useQueryClient()
   const [isRecording, setIsRecording] = React.useState(false)
   const [transcript, setTranscript] = React.useState("")
   const [extracted, setExtracted] = React.useState<any>(null)
@@ -48,6 +49,7 @@ export default function VoicePage() {
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
   const [facilityCode, setFacilityCode] = React.useState("")
+  const [languageHint, setLanguageHint] = React.useState("auto")
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null)
   const audioChunksRef = React.useRef<Blob[]>([])
   const audioRef = React.useRef<HTMLAudioElement>(null)
@@ -78,7 +80,11 @@ export default function VoicePage() {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ audio_base64: audioBase64, facility_code: facilityCode || null, language_hint: null }),
+        body: JSON.stringify({
+          audio_base64: audioBase64,
+          facility_code: facilityCode || null,
+          language_hint: languageHint === "auto" ? null : languageHint,
+        }),
       })
       const envelope = await response.json()
       if (!response.ok) throw new Error(envelope.detail || "Voice processing failed")
@@ -141,7 +147,11 @@ export default function VoicePage() {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ transcript, facility_code: facilityCode || null, language_hint: "hi" }),
+        body: JSON.stringify({
+          transcript,
+          facility_code: facilityCode || null,
+          language_hint: languageHint === "auto" ? null : languageHint,
+        }),
       })
       if (!response.ok) throw new Error("Extraction failed")
       const envelope = await response.json()
@@ -200,6 +210,7 @@ export default function VoicePage() {
       if (!response.ok) throw new Error(envelope.detail || "Could not send the request to the district")
       const requests = envelope.data?.requests || []
       const requestCodes = requests.map((request: any) => request.request_code).filter(Boolean).join(", ")
+      await queryClient.invalidateQueries({ queryKey: ["voice-requests"] })
       setRequestSubmitted(true)
       setSuccess(
         `${requests.length} shortage request${requests.length === 1 ? "" : "s"} sent to ${requests[0]?.district_name || "the district"}${requestCodes ? ` (${requestCodes})` : ""}. No stock changed.`
@@ -242,17 +253,31 @@ export default function VoicePage() {
           <CardHeader>
             <CardTitle>Facility / सुविधा</CardTitle>
           </CardHeader>
-          <CardContent>
-            <Label htmlFor="voice-facility">Facility (optional) / सुविधा</Label>
-            <Select value={facilityCode} onValueChange={setFacilityCode}>
-              <SelectTrigger id="voice-facility" className="mt-2"><SelectValue placeholder="Auto-detect / अपने आप पहचानें" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Auto-detect</SelectItem>
-                {asArrayData(facilitiesQuery.data).map((facility: any) => (
-                  <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="voice-facility">Facility (optional) / सुविधा</Label>
+              <Select value={facilityCode || "auto"} onValueChange={(value) => setFacilityCode(value === "auto" ? "" : value)}>
+                <SelectTrigger id="voice-facility" className="mt-2"><SelectValue placeholder="Auto-detect / अपने आप पहचानें" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Auto-detect</SelectItem>
+                  {asArrayData(facilitiesQuery.data).map((facility: any) => (
+                    <SelectItem key={facility.facility_code} value={facility.facility_code}>{facility.facility_code} - {facility.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="voice-language">Speech language</Label>
+              <Select value={languageHint} onValueChange={setLanguageHint}>
+                <SelectTrigger id="voice-language" className="mt-2"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Auto-detect (Hindi / English mixed)</SelectItem>
+                  <SelectItem value="hi">Hindi</SelectItem>
+                  <SelectItem value="en">English</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-[12px] text-ink-muted">Choose Hindi or English if auto-detect keeps getting the language wrong.</p>
+            </div>
           </CardContent>
         </Card>
 
@@ -297,6 +322,9 @@ export default function VoicePage() {
             {transcript && <span className="font-mono text-[12px] text-ink-subtle tabular-nums">{transcript.length} chars</span>}
           </CardHeader>
           <CardContent>
+            <p className="mb-3 text-[13px] text-ink-muted">
+              Check the transcript after recording. Correct misspelled words here and click Extract, or correct the Medicine field below before sending a shortage request.
+            </p>
             <textarea
               className="min-h-32 w-full resize-y rounded-xl border border-hairline-strong bg-canvas p-4 text-[15px] text-ink placeholder:text-ink-subtle transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               placeholder="Speak or enter Hindi / English text / बोलें या लिखें (e.g., PHC Kheda mein 500 Paracetamol aaye)"

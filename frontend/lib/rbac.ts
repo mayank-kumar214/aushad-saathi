@@ -276,7 +276,7 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = [
     icon: "federated",
     group: "Intelligence",
     roles: ["state_officer", "national_policymaker"],
-    showInSidebar: true,
+    showInSidebar: false,
   },
   {
     href: "/model",
@@ -285,7 +285,7 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = [
     icon: "model",
     group: "Intelligence",
     roles: ["national_policymaker"],
-    showInSidebar: true,
+    showInSidebar: false,
   },
   {
     href: "/map",

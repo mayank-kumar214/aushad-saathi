@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BrandMark } from "@/components/brand-mark"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { ROLE_METADATA, type RoleSlug, getNavItemsForRole } from "@/lib/rbac"
 
@@ -47,9 +48,7 @@ export default function HomePage() {
             href="/"
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
-              AS
-            </span>
+            <BrandMark />
             <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
               Aushad Saathi
             </span>

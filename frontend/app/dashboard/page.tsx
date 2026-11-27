@@ -36,12 +36,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("access_token")
   const res = await fetch(`${API_BASE}${url}`, {
+    ...options,
+    cache: "no-store",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       ...options?.headers,
     },
-    ...options,
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Request failed" }))
@@ -67,42 +68,44 @@ export default function DashboardPage() {
   }, [])
 
   const roleSlug = user?.role_slug as string | undefined
+  // PHC accounts share a role slug, but each account has a different data scope.
+  const accountScope = user?.id ?? user?.username ?? roleSlug
   const roleMeta = getRoleMeta(roleSlug)
   const caps = getRoleCapabilities(roleSlug)
 
   const overviewQuery = useQuery({
-    queryKey: ["overview", roleSlug],
+    queryKey: ["overview", roleSlug, accountScope],
     enabled: ready && caps.canViewDashboard,
     queryFn: () => fetchJson<{ data: any }>("/dashboards/overview").then((r) => r.data),
   })
 
   const alertsQuery = useQuery({
-    queryKey: ["alerts", "open", roleSlug],
+    queryKey: ["alerts", "open", roleSlug, accountScope],
     enabled: ready && caps.canViewDashboard,
     queryFn: () => fetchJson<{ data: any[] }>("/alerts?status=OPEN&limit=8").then((r) => r.data),
   })
 
   const transfersQuery = useQuery({
-    queryKey: ["transfers", "proposed", roleSlug],
+    queryKey: ["transfers", "proposed", roleSlug, accountScope],
     enabled: ready && caps.canViewTransfers,
     queryFn: () =>
       fetchJson<{ data: any[] }>("/transfers?status=PROPOSED&limit=6").then((r) => r.data),
   })
 
   const facilitiesQuery = useQuery({
-    queryKey: ["facilities", roleSlug],
+    queryKey: ["facilities", roleSlug, accountScope],
     enabled: ready && caps.canViewDashboard,
     queryFn: () => fetchJson<{ data: any[] }>("/facilities").then((r) => r.data),
   })
 
   const balancesQuery = useQuery({
-    queryKey: ["dashboard-balances", roleSlug],
+    queryKey: ["dashboard-balances", roleSlug, accountScope],
     enabled: ready && caps.canViewDashboard,
     queryFn: () => fetchJson<{ data: any[] }>("/inventory/balances?limit=25").then((r) => r.data),
   })
 
   const stockHeatQuery = useQuery({
-    queryKey: ["dashboard-stock-heat", roleSlug],
+    queryKey: ["dashboard-stock-heat", roleSlug, accountScope],
     enabled: ready && caps.canViewMap,
     queryFn: () => fetchJson<{ data: any[] }>("/dashboards/stock-heat").then((r) => r.data ?? []),
   })

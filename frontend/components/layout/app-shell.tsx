@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { BrandMark } from "@/components/brand-mark"
 import {
   LayoutDashboard,
   Package,
@@ -156,9 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-2.5 whitespace-nowrap"
             onClick={() => setSidebarOpen(false)}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-[12px] font-semibold text-primary-foreground">
-              AS
-            </span>
+            <BrandMark />
             <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">
               Aushad Saathi
             </span>
