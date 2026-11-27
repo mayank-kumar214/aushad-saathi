@@ -6,7 +6,7 @@ import type { NextConfig } from "next"
 const backend = process.env.BACKEND_PROXY_TARGET
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  output: process.env.NEXT_OUTPUT_STANDALONE ? "standalone" : undefined,
   async rewrites() {
     if (!backend) return []
     return [
