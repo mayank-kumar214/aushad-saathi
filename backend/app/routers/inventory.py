@@ -31,6 +31,7 @@ from backend.app.services.stock import (
     current_balance,
     history,
     post_movement,
+    resolve_medicine,
     run_stock_alert_pass,
 )
 
@@ -45,7 +46,7 @@ def _resolve_facility(db: Session, code: str) -> Facility:
 
 
 def _resolve_medicine(db: Session, code: str) -> Medicine:
-    med = db.scalar(select(Medicine).where(Medicine.medicine_code == code))
+    med = resolve_medicine(db, code)
     if not med:
         raise HTTPException(404, f"medicine {code!r} not found")
     return med

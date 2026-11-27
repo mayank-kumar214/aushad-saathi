@@ -88,6 +88,7 @@ class TransferCreate(BaseModel):
     priority: Priority = Priority.MEDIUM
     reason: str | None = None
     optimization_source: str = "MANUAL"
+    stock_request_id: int | None = None
 
 
 class TransferAction(BaseModel):
@@ -136,6 +137,7 @@ class VoiceSubmit(BaseModel):
     district: str | None = None
     language_hint: str | None = None
     audio_base64: str
+    mime_type: str | None = None
     filename: str | None = None
     duration_sec: float | None = None
 

@@ -47,8 +47,8 @@ def synthesize_speech(text: str, language: str = "hi", voice: str | None = None)
 
     # Voice mapping
     voices = {
-        "hi": "hi-IN-Swara",
-        "en": "en-IN-Neural2-A",
+        "hi": "hi-IN-SwaraNeural",
+        "en": "en-IN-NeerjaNeural",
         "mr": "mr-IN-Aarohi",
         "ta": "ta-IN-Pallavi",
         "te": "te-IN-Shruti",

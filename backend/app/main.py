@@ -72,6 +72,7 @@ app.add_middleware(
         "https://localhost:3000",
     ]
     + ([settings.public_backend_url] if settings.public_backend_url else []),
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -107,9 +107,9 @@ const MEDICINE_PATTERNS: MedicinePattern[] = [
 
 const RECEIVED_REGEX = /received|arrived|delivered|added|got|मिला|मिले|प्राप्त|आया|आए|आली/i
 const ADJUSTMENT_REGEX = /adjust|count|balance|remaining|left|बचा|बचे|स्टॉक|शेष|खत्म|शिल्लक/i
-const SHORTAGE_REGEX = /shortage|short|out of stock|stock\s*out|\bneed(?:ed)?\b|\brequir(?:e|ed)\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
+const SHORTAGE_REGEX = /shortage|short|out of stock|stock\s*out|\bneed(?:ed|s)?\b|\brequir(?:e|ed|es)?\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
 const CRITICAL_REGEX = /out of stock|stockout|empty|urgent|emergency|critical|खत्म|तुरंत|अर्जेंट|शून्य/i
-const HIGH_REGEX = /low|running out|shortage|\bneed(?:ed)?\b|\brequir(?:e|ed)\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
+const HIGH_REGEX = /low|running out|shortage|\bneed(?:ed|s)?\b|\brequir(?:e|ed|es)?\b|\bwant(?:s|ed)?\b|\brequest(?:s|ed)?\b|please\s+send|कम|कमी/i
 
 const FUZZY_MEDICINE_TERMS: Record<string, string[]> = {
   PARA_500: ["paracetamol"],

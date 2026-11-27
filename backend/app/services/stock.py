@@ -13,6 +13,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from voice_engine.extraction import _MED_PATTERNS, _medicine_mentioned, _normalize_medicine_text
+
 from backend.app.models import (
     Alert,
     AlertStatus,
@@ -297,3 +299,30 @@ def run_stock_alert_pass(db: Session, *, facility_id: int | None = None) -> int:
         created += 1 if alert else 0
     refresh_days_of_cover(db, facility_id=facility_id)
     return created
+
+
+def resolve_medicine(db: Session, identifier: str) -> Medicine | None:
+    """Resolve a medicine by exact code, case-insensitive name, or alias pattern."""
+    ident = (identifier or "").strip()
+    if not ident:
+        return None
+
+    med = db.scalar(select(Medicine).where(Medicine.medicine_code == ident))
+    if med:
+        return med
+
+    med = db.scalar(
+        select(Medicine).where(
+            Medicine.medicine_code.ilike(ident) | Medicine.name.ilike(f"%{ident}%")
+        )
+    )
+    if med:
+        return med
+
+    norm = _normalize_medicine_text(ident)
+    for code, pattern in _MED_PATTERNS.items():
+        if _medicine_mentioned(norm, code, pattern):
+            matched = db.scalar(select(Medicine).where(Medicine.medicine_code == code))
+            if matched:
+                return matched
+    return None

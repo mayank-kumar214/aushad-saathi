@@ -11,19 +11,32 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SourceBadge } from "@/components/ui/source-badge"
+import { resolveMedicineCode } from "@/lib/voice-extractor"
 import { Mic, MicOff, Volume2, RotateCcw, AlertCircle, CheckCircle, Package } from "lucide-react"
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "/api/v1"
+const RAW_API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "/api/v1").replace(/\/+$/, "")
+const API_BASE =
+  RAW_API_BASE.startsWith("http") && !RAW_API_BASE.endsWith("/api/v1")
+    ? `${RAW_API_BASE}/api/v1`
+    : RAW_API_BASE
+
+function authHeaders(extra?: HeadersInit): HeadersInit {
+  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  }
+}
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const token = localStorage.getItem("access_token")
   const response = await fetch(`${API_BASE}${url}`, {
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...options?.headers },
     ...options,
+    headers: authHeaders(options?.headers),
   })
   if (!response.ok) {
-    const err = await response.json().catch(() => ({ detail: "Request failed" }))
-    throw new Error(err.detail || `Request failed: ${response.status}`)
+    const err = await response.json().catch(() => null)
+    throw new Error(err?.detail || `Request failed: ${response.status}`)
   }
   return response.json()
 }
@@ -37,6 +50,14 @@ function asArrayData(value: unknown): any[] {
   return []
 }
 
+function pickSupportedAudioMimeType(): string | undefined {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return undefined
+  }
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"]
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type))
+}
+
 export default function VoicePage() {
   const queryClient = useQueryClient()
   const [isRecording, setIsRecording] = React.useState(false)
@@ -44,6 +65,7 @@ export default function VoicePage() {
   const [extracted, setExtracted] = React.useState<any>(null)
   const [ttsAudio, setTtsAudio] = React.useState<string | null>(null)
   const [processing, setProcessing] = React.useState(false)
+  const [engineStatus, setEngineStatus] = React.useState<"checking" | "online" | "waking">("checking")
   const [submittingRequest, setSubmittingRequest] = React.useState(false)
   const [requestSubmitted, setRequestSubmitted] = React.useState(false)
   const [submittingStock, setSubmittingStock] = React.useState(false)
@@ -53,6 +75,7 @@ export default function VoicePage() {
   const [facilityCode, setFacilityCode] = React.useState("")
   const [languageHint, setLanguageHint] = React.useState("auto")
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null)
+  const mimeTypeRef = React.useRef<string>("audio/webm")
   const audioChunksRef = React.useRef<Blob[]>([])
   const audioRef = React.useRef<HTMLAudioElement>(null)
 
@@ -62,44 +85,93 @@ export default function VoicePage() {
     select: asArrayData,
   })
 
+  // Gently wake Render voice-engine on mount so it is ready before recording finishes.
+  React.useEffect(() => {
+    let active = true
+    const wakeEngine = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/voice/health`, { headers: authHeaders() })
+        const env = await res.json().catch(() => null)
+        const state = env?.data?.voice_engine
+        if (!active) return
+        if (state === "online") {
+          setEngineStatus("online")
+        } else {
+          setEngineStatus("waking")
+          window.setTimeout(async () => {
+            if (!active) return
+            const retry = await fetch(`${API_BASE}/voice/health`, { headers: authHeaders() }).catch(() => null)
+            const retryEnv = retry ? await retry.json().catch(() => null) : null
+            if (active && retryEnv?.data?.voice_engine === "online") {
+              setEngineStatus("online")
+            }
+          }, 12_000)
+        }
+      } catch {
+        if (active) setEngineStatus("waking")
+      }
+    }
+    wakeEngine()
+    return () => {
+      active = false
+    }
+  }, [])
+
   const blobToBase64 = (blob: Blob): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader()
-      reader.onloadend = () => resolve((reader.result as string).split(",")[1])
+      reader.onloadend = () => {
+        const result = String(reader.result || "")
+        const comma = result.indexOf(",")
+        resolve(comma >= 0 ? result.slice(comma + 1) : result)
+      }
       reader.onerror = reject
       reader.readAsDataURL(blob)
     })
 
-  const processAudio = async (audioBase64: string) => {
+  const processAudio = async (audioBase64: string, mimeType: string) => {
     setProcessing(true)
     setRequestSubmitted(false)
+    setStockSubmitted(false)
     setError("")
     setSuccess("")
     try {
       const response = await fetch(`${API_BASE}/voice/submit`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          "Content-Type": "application/json",
-        },
+        headers: authHeaders(),
         body: JSON.stringify({
           audio_base64: audioBase64,
+          mime_type: mimeType,
           facility_code: facilityCode || null,
           language_hint: languageHint === "auto" ? null : languageHint,
         }),
       })
-      const envelope = await response.json()
-      if (!response.ok) throw new Error(envelope.detail || "Voice processing failed")
-      const data = envelope.data || envelope
+      const envelope = await response.json().catch(() => null)
+      if (!response.ok) {
+        if (response.status === 502 || response.status === 504) {
+          throw new Error(
+            "Voice engine is waking up on Render free tier (~50s). Wait a few seconds and try recording again, or type your report below and click Extract."
+          )
+        }
+        throw new Error(envelope?.detail || `Voice processing failed (${response.status})`)
+      }
+      const data = envelope?.data || envelope || {}
       const transcriptText = data.transcript || data.stt_transcript || ""
       const extractedData = data.extracted || data.extraction_json || null
       setTranscript(transcriptText)
       setExtracted(extractedData)
-      if (data.tts_audio) setTtsAudio(`${API_BASE}${data.tts_audio}`)
+      setEngineStatus(data.fallback_used ? "waking" : "online")
+      if (data.tts_audio) {
+        setTtsAudio(
+          String(data.tts_audio).startsWith("http") ? data.tts_audio : `${API_BASE}${data.tts_audio}`
+        )
+      }
       if (data.fallback_used) {
         if (!transcriptText && (!extractedData?.items || extractedData.items.length === 0)) {
           setError(
-            "Voice engine is waking up on Render free tier (~50s). You can type or paste your report in the transcript box below and click Extract."
+            extractedData?.notes && !String(extractedData.notes).includes("offline")
+              ? String(extractedData.notes)
+              : "Voice engine is waking up on Render free tier (~50s). Try recording once more, or type your report in the transcript box below and click Extract."
           )
         } else {
           setSuccess("Recording processed with local fallback extraction. Review and edit items below.")
@@ -118,21 +190,35 @@ export default function VoicePage() {
     setError("")
     setSuccess("")
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone recording is not supported in this browser")
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        throw new Error("Microphone recording is not supported in this browser")
+      }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const recorder = new MediaRecorder(stream, { mimeType: "audio/webm" })
+      const preferredMime = pickSupportedAudioMimeType()
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream)
+      mimeTypeRef.current = recorder.mimeType || preferredMime || "audio/webm"
       mediaRecorderRef.current = recorder
       audioChunksRef.current = []
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) audioChunksRef.current.push(event.data)
       }
       recorder.onstop = async () => {
-        const blob = new Blob(audioChunksRef.current, { type: "audio/webm" })
-        const base64 = await blobToBase64(blob)
-        await processAudio(base64)
-        stream.getTracks().forEach((track) => track.stop())
+        try {
+          const actualMime = mimeTypeRef.current || "audio/webm"
+          const blob = new Blob(audioChunksRef.current, { type: actualMime })
+          if (blob.size < 100) {
+            setError("Recording was too short or empty. Speak clearly for at least 1–2 seconds and try again.")
+            return
+          }
+          const base64 = await blobToBase64(blob)
+          await processAudio(base64, actualMime)
+        } finally {
+          stream.getTracks().forEach((track) => track.stop())
+        }
       }
-      recorder.start(100)
+      recorder.start(250)
       setIsRecording(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Microphone access denied")
@@ -151,24 +237,22 @@ export default function VoicePage() {
     }
     setProcessing(true)
     setRequestSubmitted(false)
+    setStockSubmitted(false)
     setError("")
     setSuccess("")
     try {
       const response = await fetch(`${API_BASE}/ai/extract`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          "Content-Type": "application/json",
-        },
+        headers: authHeaders(),
         body: JSON.stringify({
           transcript,
           facility_code: facilityCode || null,
           language_hint: languageHint === "auto" ? null : languageHint,
         }),
       })
-      if (!response.ok) throw new Error("Extraction failed")
-      const envelope = await response.json()
-      setExtracted(envelope.data?.extracted || envelope.extracted || null)
+      const envelope = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(envelope?.detail || "Extraction failed")
+      setExtracted(envelope?.data?.extracted || envelope?.extracted || null)
       setSuccess("Text extracted. Review and confirm items below.")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Extraction failed")
@@ -211,10 +295,7 @@ export default function VoicePage() {
       const activeFacility = facilityCode || extracted?.facility_code || "MH-13-PHC-036"
       const response = await fetch(`${API_BASE}/voice/requests`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          "Content-Type": "application/json",
-        },
+        headers: authHeaders(),
         body: JSON.stringify({
           facility_code: activeFacility,
           transcript: transcript || "Frontline voice shortage request",
@@ -222,14 +303,18 @@ export default function VoicePage() {
           items: shortageItems,
         }),
       })
-      const envelope = await response.json()
-      if (!response.ok) throw new Error(envelope.detail || "Could not send the request to the district")
-      const requests = envelope.data?.requests || envelope.requests || []
+      const envelope = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(envelope?.detail || "Could not send the request to the district")
+      const requests = envelope?.data?.requests || envelope?.requests || []
       const requestCodes = requests.map((request: any) => request.request_code).filter(Boolean).join(", ")
+      const districtLabel =
+        typeof requests[0]?.district_name === "string"
+          ? requests[0].district_name
+          : requests[0]?.district_name?.name || "the district"
       await queryClient.invalidateQueries({ queryKey: ["voice-requests"] })
       setRequestSubmitted(true)
       setSuccess(
-        `${requests.length} shortage request${requests.length === 1 ? "" : "s"} sent to ${requests[0]?.district_name || "the district"}${requestCodes ? ` (${requestCodes})` : ""}. No stock changed.`
+        `${requests.length} shortage request${requests.length === 1 ? "" : "s"} sent to ${districtLabel}${requestCodes ? ` (${requestCodes})` : ""}. No stock changed.`
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the request to the district")
@@ -251,17 +336,15 @@ export default function VoicePage() {
       const activeFacility = facilityCode || extracted?.facility_code || "MH-13-PHC-036"
       let appliedCount = 0
       for (const item of stockUpdateItems) {
-        const qty = Number(item.qty) || 0
+        const qty = Math.round(Number(item.qty) || 0)
         if (qty <= 0) continue
         const delta = item.action === "dispensed" ? -qty : qty
         const reason = item.action === "dispensed" ? "DISPENSED" : item.action === "received" ? "RECEIVED" : "ADJUSTMENT"
-        const medCode = item.medicine_code || item.medicine
+        const medName = String(item.medicine || "").trim()
+        const medCode = item.medicine_code || resolveMedicineCode(medName) || medName
         const response = await fetch(`${API_BASE}/inventory/movement`, {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-            "Content-Type": "application/json",
-          },
+          headers: authHeaders(),
           body: JSON.stringify({
             facility_code: activeFacility,
             medicine_code: medCode,
@@ -271,8 +354,8 @@ export default function VoicePage() {
           }),
         })
         if (!response.ok) {
-          const env = await response.json().catch(() => ({}))
-          throw new Error(env.detail || `Failed to update inventory for ${item.medicine}`)
+          const env = await response.json().catch(() => null)
+          throw new Error(env?.detail || `Failed to update inventory for ${item.medicine}`)
         }
         appliedCount++
       }
@@ -311,7 +394,16 @@ export default function VoicePage() {
               Speak or type stock updates to extract structured medicine quantities automatically.
             </p>
           </div>
-          <Badge variant={isRecording ? "destructive" : "success"}>{isRecording ? "Recording" : "Ready"}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={engineStatus === "online" ? "info" : "secondary"}>
+              {engineStatus === "online"
+                ? "Voice AI ready"
+                : engineStatus === "waking"
+                  ? "Waking Voice AI…"
+                  : "Checking Voice AI…"}
+            </Badge>
+            <Badge variant={isRecording ? "destructive" : "success"}>{isRecording ? "Recording" : "Ready"}</Badge>
+          </div>
         </div>
 
         <Card>
@@ -398,11 +490,12 @@ export default function VoicePage() {
                 setTranscript(event.target.value)
                 setExtracted(null)
                 setRequestSubmitted(false)
+                setStockSubmitted(false)
               }}
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="outline" onClick={extractText} disabled={processing || !transcript.trim()}>
-                Extract / निकालन
+                Extract / निकालें
               </Button>
               <Button variant="ghost" onClick={clearAll} disabled={!transcript && !extracted}>
                 <RotateCcw className="mr-2 h-4 w-4" />Clear

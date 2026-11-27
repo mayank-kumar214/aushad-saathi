@@ -452,6 +452,43 @@ async function dispatch(req: NextRequest, slug: string[]) {
       return ok({ extracted })
     }
 
+    if (method === "GET" && route === "voice/health") {
+      const voiceEngineUrl = (
+        process.env.VOICE_ENGINE_URL ||
+        process.env.NEXT_PUBLIC_VOICE_ENGINE_URL ||
+        "https://aushad-voice-engine.onrender.com"
+      ).replace(/\/+$/, "")
+      try {
+        const res = await fetch(`${voiceEngineUrl}/health`, { signal: AbortSignal.timeout(12_000) })
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}))
+          return ok({ voice_engine: "online", gemini_configured: Boolean(data?.gemini_configured ?? true) })
+        }
+      } catch {
+        // waking or unreachable
+      }
+      return ok({ voice_engine: "waking", gemini_configured: false })
+    }
+
+    if (method === "GET" && slug[0] === "voice" && slug[1] === "tts" && slug[2] === "file" && slug.length === 4) {
+      const voiceEngineUrl = (
+        process.env.VOICE_ENGINE_URL ||
+        process.env.NEXT_PUBLIC_VOICE_ENGINE_URL ||
+        "https://aushad-voice-engine.onrender.com"
+      ).replace(/\/+$/, "")
+      const safeFile = slug[3].replace(/[^a-zA-Z0-9._-]/g, "")
+      const audioRes = await fetch(`${voiceEngineUrl}/v1/tts/file/${safeFile}`, {
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => null)
+      if (!audioRes || !audioRes.ok) {
+        throw new ApiError(404, "Audio file not found")
+      }
+      return new NextResponse(await audioRes.arrayBuffer(), {
+        status: 200,
+        headers: { "Content-Type": "audio/mpeg" },
+      })
+    }
+
     if (method === "GET" && route === "voice/requests") {
       const rows = store.listVoiceStockRequests(user)
       return okList(rows, rows.length)
@@ -489,22 +526,33 @@ async function dispatch(req: NextRequest, slug: string[]) {
             audio_base64: audioBase64,
             facility_code: body.facility_code ? String(body.facility_code) : null,
             language_hint: body.language_hint ? String(body.language_hint) : null,
-            synthesize_speech: false,
+            mime_type: body.mime_type ? String(body.mime_type) : null,
+            synthesize_speech: true,
           }),
-          signal: AbortSignal.timeout(60_000),
+          signal: AbortSignal.timeout(75_000),
         })
+        if (voiceResponse.status === 422) {
+          const errBody = await voiceResponse.json().catch(() => ({}))
+          throw new ApiError(422, errBody.detail || "No speech was recognized. Record a longer, clearer update and try again.")
+        }
         if (voiceResponse.ok) {
           voiceResult = await voiceResponse.json().catch(() => null)
         } else {
           fallbackUsed = true
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof ApiError) throw err
         fallbackUsed = true
       }
 
       if (!voiceResult?.transcript) {
         fallbackUsed = true
       }
+
+      const rawTts = voiceResult?.tts_audio ? String(voiceResult.tts_audio) : null
+      const ttsAudio = rawTts && rawTts.startsWith("/v1/tts/file/")
+        ? `/voice/tts/file/${rawTts.split("/").pop()}`
+        : rawTts
 
       const transcript = voiceResult?.transcript ? String(voiceResult.transcript).trim() : ""
       const extracted =
@@ -528,7 +576,7 @@ async function dispatch(req: NextRequest, slug: string[]) {
         extracted,
         urgency: extracted?.urgency || "MEDIUM",
         fallback_used: fallbackUsed,
-        tts_audio: null,
+        tts_audio: ttsAudio,
         created_at: new Date().toISOString(),
       })
     }

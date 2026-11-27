@@ -36,6 +36,10 @@ from backend.app.schemas.intelligence_schemas import (
     TransferResponse,
 )
 from backend.app.services.stock import post_movement, run_stock_alert_pass
+from backend.app.routers.voice import (
+    link_transfer_to_voice_request,
+    sync_voice_request_on_transfer_action,
+)
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])
 
@@ -157,6 +161,7 @@ def create_transfer(
     )
     db.commit()
     db.refresh(transfer)
+    link_transfer_to_voice_request(body.stock_request_id, transfer.id)
     publish_event(
         "transfer.proposed",
         topics=[f"facility:{src.facility_code}", f"facility:{dst.facility_code}", "national"],
@@ -274,6 +279,7 @@ def act_on_transfer(
     )
     db.commit()
     db.refresh(transfer)
+    sync_voice_request_on_transfer_action(transfer.id, transfer.status.value)
 
     src_f = db.get(Facility, transfer.from_facility_id)
     dst_f = db.get(Facility, transfer.to_facility_id)

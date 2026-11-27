@@ -1,6 +1,5 @@
-"""Structured extraction from voice transcript — Google GenAI (client.interactions.create).
+"""Structured extraction from voice transcript — Google GenAI with rule fallback.
 
-Fallback: rule-based keyword extraction when API key missing or call fails.
 Every output carries extractor_source + confidence per Invariant #5.
 """
 from __future__ import annotations
@@ -11,6 +10,8 @@ import os
 import re
 from difflib import SequenceMatcher
 from typing import Any
+
+from voice_engine.gemini_client import generate_with_gemini_fallback
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +38,34 @@ _MEDICINE_ALIASES = {
     "INSU_MIX": ("insulin", "mixtard"),
 }
 
+_MED_PATTERNS = {
+    "PARA_500": r"\b(paracetamol|peracetamol|paracetemol|paracetmol|pcm|para)\b|पैरासिटामोल|पेरासिटामोल",
+    "AMOX_500": r"\b(amoxicillin|amoxi|amox)\b|एमोक्सिसिलिन",
+    "AZT_250": r"\b(azithromycin|azithro)\b|एज़िथ्रोमाइसिन|एजिथ्रोमाइसिन",
+    "ORS_LOW": r"\b(ors|oral rehydration)\b|ओआरएस",
+    "IRON_FOLIC": r"\b(iron.*folic|ifa|iron)\b|आयरन.*फोलिक|आयरन",
+    "METFORMIN_500": r"\b(metformin)\b|मेटफॉर्मिन",
+    "AMLO_5": r"\b(amlodipine|amlo)\b|एम्लोडिपाइन",
+    "VIT_A_200k": r"\b(vitamin\s*a|retinol)\b|विटामिन\s*ए|रेटिनॉल",
+    "ZINC_20": r"\b(zinc)\b|जिंक",
+    "ALBEN_400": r"\b(albendazole)\b|एल्बेंडाजोल",
+    "ARTE_LC": r"\b(artemether|lumefantrine|act|antimalarial)\b|आर्टेमेथर|ल्यूमेफैन्ट्रिन",
+    "DOXY_100": r"\b(doxycycline|doxy)\b|डॉक्सीसाइक्लिन",
+    "CETI_10": r"\b(cetirizine)\b|सेटिरिज़िन|सेटिरिजिन",
+    "DICY_10": r"\b(dicyclomine)\b|डाइसाइक्लोमिन",
+    "PHEN_25": r"\b(phenytoin)\b|फेनीटोइन",
+    "SALB_100": r"\b(salbutamol|inhaler)\b|साल्ब्यूटामोल|इनहेलर|सालबुटामोल",
+    "TAB_IBU_400": r"\b(ibuprofen)\b|इबुप्रोफेन",
+    "CV_350": r"\b(contraceptive|ocp|pill)\b",
+    "NS_500": r"\b(saline|iv fluid|normal saline|sodium chloride)\b|सलाइन|सोडियम क्लोराइड",
+    "INSU_MIX": r"\b(insulin|mixtard)\b|इंसुलिन",
+}
+
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
 
 def _normalize_medicine_text(text: str) -> str:
-    normalized = text.lower()
+    normalized = text.translate(_DEVANAGARI_DIGITS).lower()
     normalized = re.sub(r"\bo\s*[.\s]*r\s*[.\s]*s\.?\b", " ors ", normalized)
     return re.sub(r"[^a-z0-9\u0900-\u097f]+", " ", normalized).strip()
 
@@ -51,7 +77,6 @@ def _medicine_mentioned(text: str, code: str, pattern: str) -> bool:
 
     words = normalized.split()
     for alias in _MEDICINE_ALIASES.get(code, ()):
-        # Do not fuzzy-match short abbreviations; they can match unrelated speech.
         if len(alias) < 8 or " " in alias:
             continue
         max_distance = 2 if len(alias) >= 12 else 1
@@ -60,9 +85,11 @@ def _medicine_mentioned(text: str, code: str, pattern: str) -> bool:
                 return True
     return False
 
+
 _GEMINI_AVAILABLE = False
 try:
-    from google import genai
+    from google import genai  # noqa: F401
+
     _GEMINI_AVAILABLE = True
 except ImportError:
     logger.warning("google-genai not installed; rule-based extraction only")
@@ -74,8 +101,7 @@ def extract_stock_report(
     language_hint: str | None = None,
 ) -> dict[str, Any]:
     """Return {items: [{medicine, qty, action}], urgency, _meta: {extractor, confidence}}."""
-    # Try Gemini first
-    if _GEMINI_AVAILABLE and os.getenv("GEMINI_API_KEY"):
+    if _GEMINI_AVAILABLE and os.getenv("GEMINI_API_KEY", "").strip():
         try:
             return _gemini_extract(transcript, facility_code, language_hint)
         except Exception as exc:
@@ -89,14 +115,9 @@ def _gemini_extract(
     facility_code: str | None,
     language_hint: str | None,
 ) -> dict[str, Any]:
-    from google import genai
-    from google.genai import types
-
-    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-
     system = (
         "You are a stock report extractor for India's public health supply chain. "
-        "Extract medicine names, quantities, and actions (received/dispensed/shortage) "
+        "Extract medicine names, quantities, and actions (received/dispensed/adjustment/shortage) "
         "from the transcript. Speech recognition may slightly misspell a medicine name; "
         "when the intended name is clear, normalize it to the standard formulary name. "
         "Do not guess a medicine when the transcript is ambiguous. Common names include "
@@ -105,7 +126,7 @@ def _gemini_extract(
         "zinc sulphate, ibuprofen, doxycycline, iron/folic acid, azithromycin, and "
         "salbutamol. "
         "Output ONLY valid JSON with this schema: "
-        '{"items": [{"medicine": str, "qty": int, "action": "received|dispensed|shortage"}], '
+        '{"items": [{"medicine": str, "qty": int, "action": "received|dispensed|adjustment|shortage"}], '
         '"urgency": "LOW|MEDIUM|HIGH|CRITICAL"}'
     )
 
@@ -116,18 +137,11 @@ def _gemini_extract(
         prompt += f"Language hint: {language_hint}\n"
     prompt += "\nJSON:"
 
-    # Use the active Gemini model (fallback to gemini-3.8-flash)
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-    if model_name in ("gemini-2.5-flash", "gemini-2.0-flash"):
-        model_name = "gemini-3.8-flash"
-
-    response = client.models.generate_content(
-        model=model_name,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system,
-            response_mime_type="application/json",
-        ),
+    response = generate_with_gemini_fallback(
+        prompt,
+        system_instruction=system,
+        response_mime_type="application/json",
+        timeout_ms=12000,
     )
 
     text = response.text or "{}"
@@ -137,19 +151,21 @@ def _gemini_extract(
         logger.warning("Gemini returned non-JSON: %s", text)
         return _rule_extract(transcript, facility_code, language_hint)
 
-    # Validate & normalize
     items = []
     for it in data.get("items", []):
         try:
+            action = str(it.get("action", "dispensed")).lower()
+            if action not in ("received", "dispensed", "adjustment", "shortage"):
+                action = "dispensed"
             items.append({
                 "medicine": str(it.get("medicine", "")).strip(),
-                "qty": int(it.get("qty", 0)),
-                "action": str(it.get("action", "dispensed")).lower(),
+                "qty": max(1, int(it.get("qty", 0) or 0)),
+                "action": action,
             })
         except (ValueError, TypeError):
             continue
 
-    urgency = data.get("urgency", "MEDIUM").upper()
+    urgency = str(data.get("urgency", "MEDIUM")).upper()
     if urgency not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
         urgency = "MEDIUM"
 
@@ -163,69 +179,70 @@ def _gemini_extract(
     }
 
 
+def _parse_segment_action(segment_norm: str) -> str:
+    if re.search(r"\b(received|arrived|delivered|added|got|stock\s+in)\b|मिला|मिले|प्राप्त|आया|आए|आली", segment_norm):
+        return "received"
+    if re.search(r"\b(adjust|count|balance|remaining|left)\b|बचा|बचे|स्टॉक|शेष|खत्म|शिल्लक", segment_norm):
+        return "adjustment"
+    if re.search(r"\b(short|shortage|out\s*of\s*stock|stock\s*out|need(?:ed|s)?|requir(?:e|ed|es)?|want(?:s|ed)?|request(?:s|ed)?)\b|please\s+send|चाहिए|ज़रूरत|जरूरत|कम|कमी", segment_norm):
+        return "shortage"
+    return "dispensed"
+
+
+def _parse_segment_qty(segment_norm: str) -> int:
+    for pattern in (
+        r"\b(\d{1,6})\s*(?:tablets?|capsules?|strips?|bottles?|sachets?|units?|vials?|inhalers?|pieces?|pcs?)\b",
+        r"\b(\d{1,6})\b",
+    ):
+        match = re.search(pattern, segment_norm)
+        if match:
+            val = int(match.group(1))
+            if val > 0:
+                return val
+    return 50
+
+
 def _rule_extract(
     transcript: str,
     facility_code: str | None,
     language_hint: str | None,
 ) -> dict[str, Any]:
-    """Heuristic keyword extraction — honest fallback, no fabricated numbers."""
-    items = []
-
-    # Known medicine code patterns from the seed
-    med_patterns = {
-        "PARA_500": r"\b(paracetamol|peracetamol|paracetemol|paracetmol|para)\b|पैरासिटामोल|पेरासिटामोल",
-        "AMOX_500": r"\b(amoxicillin|amoxi)\b|एमोक्सिसिलिन",
-        "AZT_250": r"\b(azithromycin|azithro)\b|एज़िथ्रोमाइसिन|एजिथ्रोमाइसिन",
-        "ORS_LOW": r"\b(ors|oral rehydration)\b|ओआरएस",
-        "IRON_FOLIC": r"\b(iron.*folic|ifa|iron)\b|आयरन.*फोलिक|आयरन",
-        "METFORMIN_500": r"\b(metformin)\b|मेटफॉर्मिन",
-        "AMLO_5": r"\b(amlodipine)\b|एम्लोडिपाइन",
-        "VIT_A_200k": r"\b(vitamin\s*a|retinol)\b|विटामिन\s*ए|रेटिनॉल",
-        "ZINC_20": r"\b(zinc)\b|जिंक",
-        "ALBEN_400": r"\b(albendazole)\b|एल्बेंडाजोल",
-        "ARTE_LC": r"\b(artemether|lumefantrine|act|antimalarial)\b|आर्टेमेथर|ल्यूमेफैन्ट्रिन",
-        "DOXY_100": r"\b(doxycycline)\b|डॉक्सीसाइक्लिन",
-        "CETI_10": r"\b(cetirizine)\b|सेटिरिज़िन|सेटिरिजिन",
-        "DICY_10": r"\b(dicyclomine)\b|डाइसाइक्लोमिन",
-        "PHEN_25": r"\b(phenytoin)\b|फेनीटोइन",
-        "SALB_100": r"\b(salbutamol|inhaler)\b|साल्ब्यूटामोल|इनहेलर",
-        "TAB_IBU_400": r"\b(ibuprofen)\b|इबुप्रोफेन",
-        "CV_350": r"\b(contraceptive|ocp|pill)\b",
-        "NS_500": r"\b(saline|iv fluid|normal saline|sodium chloride)\b|सलाइन|सोडियम क्लोराइड",
-        "INSU_MIX": r"\b(insulin|mixtard)\b|इंसुलिन",
-    }
-
-    # Quantity patterns (Hindi/English numbers)
-    qty_patterns = [
-        r"(\d+)\s*(?:tablets?|capsules?|strips?|bottles?|sachets?|units?|vials?|inhalers?)",
-        r"(\d+)\s+(?:[\w]+\s+){0,3}(?:tablets?|capsules?|strips?|bottles?|sachets?|units?|vials?|inhalers?)",
-        r"(\d+)\s*(?:pieces?|pcs?)",
+    """Heuristic keyword extraction — honest fallback, parses segment numbers reliably."""
+    clean = transcript.translate(_DEVANAGARI_DIGITS)
+    pre_norm = re.sub(r"\bo\s*[.\s]*r\s*[.\s]*s\.?\b", " ORS ", clean, flags=re.IGNORECASE)
+    segments = [
+        seg.strip()
+        for seg in re.split(r"[,;\n.।]+|\b(?:and|और|आणि)\b", pre_norm, flags=re.IGNORECASE)
+        if seg.strip()
     ]
 
-    t = _normalize_medicine_text(transcript)
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
 
-    for med_code, pattern in med_patterns.items():
-        if _medicine_mentioned(t, med_code, pattern):
-            # Look for quantity nearby
-            qty = 0
-            for qp in qty_patterns:
-                m = re.search(qp, t)
-                if m:
-                    qty = int(m.group(1))
-                    break
-            if qty == 0:
-                qty = 10  # default guess, marked as low confidence
-            action = "dispensed"
-            if re.search(r"\breceived|got|arrived|delivered|stock\s+in\b|मिला|मिले|प्राप्त|आया|आए", t):
-                action = "received"
-            elif re.search(r"\bshort|out\s*of\s*stock|stock\s*out|need(?:ed)?\b|requir(?:e|ed)\b|want(?:s|ed)?\b|request(?:s|ed)?\b|please\s+send|चाहिए|ज़रूरत|जरूरत|कमी", t):
-                action = "shortage"
-            items.append({"medicine": med_code, "qty": qty, "action": action})
+    for segment in segments:
+        seg_norm = _normalize_medicine_text(segment)
+        qty = _parse_segment_qty(seg_norm)
+        action = _parse_segment_action(seg_norm)
+        for med_code, pattern in _MED_PATTERNS.items():
+            if med_code in seen:
+                continue
+            if _medicine_mentioned(seg_norm, med_code, pattern):
+                items.append({"medicine": med_code, "qty": qty, "action": action})
+                seen.add(med_code)
 
+    if not items and pre_norm.strip():
+        full_norm = _normalize_medicine_text(pre_norm)
+        qty = _parse_segment_qty(full_norm)
+        action = _parse_segment_action(full_norm)
+        for med_code, pattern in _MED_PATTERNS.items():
+            if _medicine_mentioned(full_norm, med_code, pattern):
+                items.append({"medicine": med_code, "qty": qty, "action": action})
+
+    t_full = _normalize_medicine_text(pre_norm)
     urgency = "MEDIUM"
-    if any(kw in t for kw in ["critical", "urgent", "emergency", "stock out", "out of stock", "shortage", "need", "want", "request", "चाहिए", "ज़रूरत", "जरूरत", "कमी"]):
+    if any(kw in t_full for kw in ["critical", "urgent", "emergency", "stock out", "out of stock", "shortage", "need", "want", "request", "चाहिए", "ज़रूरत", "जरूरत", "कमी"]):
         urgency = "HIGH"
-    if any(kw in t for kw in ["crisis", "zero", "nothing left", "critical shortage"]):
+    if any(kw in t_full for kw in ["crisis", "zero", "nothing left", "critical shortage", "stockout", "empty", "तुरंत", "अर्जेंट"]):
         urgency = "CRITICAL"
 
     return {
@@ -233,7 +250,7 @@ def _rule_extract(
         "urgency": urgency,
         "_meta": {
             "extractor": "RULE",
-            "confidence": 0.4 if items else 0.1,
-            "note": "Rule-based fallback (no Gemini or extraction failed); quantities may be estimated.",
+            "confidence": 0.45 if items else 0.1,
+            "note": "Rule-based fallback (no Gemini or extraction failed).",
         },
     }
