@@ -2018,7 +2018,11 @@ export class DemoStore {
     return { rounds: numRounds, clients: numClients, results }
   }
 
-  extractVoiceText(transcript: string, facilityCode: string | null, languageHint: string | null): VoiceExtractionResult {
+  extractVoiceText(
+    transcript: string,
+    facilityCode: string | null = null,
+    languageHint: string | null = null
+  ): VoiceExtractionResult {
     return extractStockReport(transcript, facilityCode, languageHint)
   }
 }

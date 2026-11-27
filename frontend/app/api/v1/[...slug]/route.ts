@@ -509,7 +509,13 @@ async function dispatch(req: NextRequest, slug: string[]) {
       const transcript = voiceResult?.transcript ? String(voiceResult.transcript).trim() : ""
       const extracted =
         voiceResult?.extracted ||
-        (transcript ? store.extractVoiceText(transcript, body.facility_code ? String(body.facility_code) : null) : null)
+        (transcript
+          ? store.extractVoiceText(
+              transcript,
+              body.facility_code ? String(body.facility_code) : null,
+              body.language_hint ? String(body.language_hint) : null
+            )
+          : null)
 
       return ok({
         id: Date.now(),
