@@ -41,7 +41,7 @@ graph TD
 
 ### Level 1: Frontend Application (`frontend/` — Port 3000)
 - **Role**: Presentation and interaction layer.
-- **Tech Stack**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui components customized to the **IBM Carbon Design System** (flat-square borders, high-contrast crisp typography, IBM Blue accent `#0f62fe`).
+- **Tech Stack**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui components with high-contrast typography and teal primary accent (`#0a6c64`).
 - **Data Hydration**: TanStack Query (React Query) handles server-state caching, optimistic mutations, and polling/revalidation.
 - **Visuals**: Recharts for confidence fan charts and stock-heat bars; Leaflet + react-leaflet for geospatial clustering of ~20,000 health facilities across India.
 - **State & Auth**: Session state and JWT tokens managed in `localStorage` with role-based navigation guards in `AppShell`.
@@ -64,11 +64,11 @@ graph TD
 
 ### Level 4: Voice & NLU Engine (`voice_engine/` — Port 8002)
 - **Role**: Multilingual speech recognition, medical entity extraction, and audio feedback.
-- **Tech Stack**: `faster-whisper` (CTranslate2 optimized Whisper), Google Gemini API (`gemini-3.8-flash` via `google-genai`), `edge-tts` / `gTTS`.
+- **Tech Stack**: Google Gemini API (`gemini-3.5-flash-lite` default with automatic model fallback via `google-genai`), `faster-whisper` (CPU fallback), `edge-tts` / `gTTS`.
 - **Core Flow**:
   1. Frontline worker records an audio report in browser.
   2. Audio is streamed as base64 WebM to the Voice Engine.
-  3. `stt.py` transcribes speech into Hindi, Marathi, or English.
+  3. `stt.py` transcribes speech into Hindi, Marathi, or English (using Gemini multimodal audio first, with `faster-whisper` fallback).
   4. `extraction.py` feeds the text into Gemini with a strict JSON schema prompt to extract the medicine name, quantity, and transaction action (dispensed, received, shortage). Includes a regex rule-based fallback if offline.
   5. `tts.py` generates natural voice confirmation audio in the worker's native language.
 

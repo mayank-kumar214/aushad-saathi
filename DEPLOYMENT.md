@@ -45,8 +45,8 @@ This deploys the Next.js frontend with the built-in demo API. All data is served
 
    | Key | Value |
    |-----|-------|
-   | `NEXT_PUBLIC_API_BASE_URL` | _(leave empty — uses built-in API)_ |
-   | `NEXT_PUBLIC_CARTO_API_KEY` | `cb1_3k8f_1_101ed6ad81174f107811da99` |
+   | `BACKEND_PROXY_TARGET` | _(leave empty — uses built-in demo API)_ |
+   | `NEXT_PUBLIC_VOICE_ENGINE_URL` | _(optional — URL of your deployed Voice Engine for live STT/TTS)_ |
 
 5. **Click "Deploy"** → Wait 1-2 minutes → Your site is live! 🎉
 
@@ -111,11 +111,8 @@ Deploy the real Python backends on Render's free tier alongside the Vercel front
    | Key | Value |
    |-----|-------|
    | `BACKEND_PROXY_TARGET` | `https://aushad-backend.onrender.com` |
-   | `NEXT_PUBLIC_API_BASE_URL` | `https://aushad-backend.onrender.com` |
-   | `NEXT_PUBLIC_WS_URL` | `wss://aushad-backend.onrender.com` |
-   | `NEXT_PUBLIC_AI_ENGINE_URL` | `https://aushad-ai-engine.onrender.com` |
+   | `NEXT_PUBLIC_API_BASE` | `/api/v1` |
    | `NEXT_PUBLIC_VOICE_ENGINE_URL` | `https://aushad-voice-engine.onrender.com` |
-   | `NEXT_PUBLIC_CARTO_API_KEY` | `cb1_3k8f_1_101ed6ad81174f107811da99` |
 
 3. **Redeploy** the Vercel project (Deployments → "..." → Redeploy)
 
@@ -146,11 +143,16 @@ python scripts/run_demo_scenario.py --force
 
 ## 🔑 Demo Login Credentials
 
+All seeded demo accounts use password `demo1234`:
+
 | Role | Username | Password |
 |------|----------|----------|
-| National Admin | `admin` | `admin123` |
-| District Officer | `dmo_nagpur` | `demo1234` |
-| PHC Pharmacist | `pharmacist_kheda` | `demo1234` |
+| National Policymaker | `policymaker.national` | `demo1234` |
+| State Officer | `officer.state` | `demo1234` |
+| District Officer | `officer.nagpur` | `demo1234` |
+| PHC Pharmacist (Kheda) | `pharmacist.kheda` | `demo1234` |
+| PHC Pharmacist (Malhar) | `pharmacist.malhar` | `demo1234` |
+| ASHA Worker | `asha.nagpur` | `demo1234` |
 
 ---
 
